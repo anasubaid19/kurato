@@ -1,0 +1,62 @@
+import { createServerFn } from '@tanstack/react-start'
+import {
+  type Deps,
+  removeCategoryHandler,
+  removeProductHandler,
+  reorderHandler,
+  saveCategoryHandler,
+  saveProductHandler,
+} from './admin.handlers'
+import { getSession, requireAdmin } from './auth'
+import { catalog, UserError } from './catalog'
+import { getDb } from './db'
+
+export type Result = { ok: true } | { ok: false; error: string; unauthorized?: boolean }
+
+async function run(action: (deps: Deps) => Promise<void>): Promise<Result> {
+  try {
+    await action({ db: getDb(), requireAdmin })
+    return { ok: true }
+  } catch (error) {
+    if (error instanceof UserError) return { ok: false, error: error.message }
+    if (error instanceof Error && error.message === 'Unauthorized')
+      return { ok: false, error: 'Sesi habis, masuk lagi.', unauthorized: true }
+    console.error(error)
+    return { ok: false, error: 'Terjadi kesalahan di server. Coba lagi.' }
+  }
+}
+
+export const getAdminData = createServerFn({ method: 'GET' }).handler(async () => {
+  if (!(await getSession())) return null
+  const c = catalog(getDb())
+  return c.listCategories({ publicOnly: false }).map((category) => ({
+    ...category,
+    products: c.listProducts(category.id, { publicOnly: false }),
+  }))
+})
+
+export const saveProduct = createServerFn({ method: 'POST' })
+  .validator((data: unknown) => {
+    if (!(data instanceof FormData)) throw new Error('expected FormData')
+    return data
+  })
+  .handler(({ data }) => run((deps) => saveProductHandler(deps, data)))
+
+export const removeProduct = createServerFn({ method: 'POST' })
+  .validator((id: number) => Number(id))
+  .handler(({ data }) => run((deps) => removeProductHandler(deps, data)))
+
+export const saveCategory = createServerFn({ method: 'POST' })
+  .validator((data: { id?: number; name: string }) => ({
+    id: data.id ? Number(data.id) : undefined,
+    name: String(data.name),
+  }))
+  .handler(({ data }) => run((deps) => saveCategoryHandler(deps, data)))
+
+export const removeCategory = createServerFn({ method: 'POST' })
+  .validator((id: number) => Number(id))
+  .handler(({ data }) => run((deps) => removeCategoryHandler(deps, data)))
+
+export const reorder = createServerFn({ method: 'POST' })
+  .validator((data: { table: 'category' | 'product'; id: number; dir: -1 | 1 }) => data)
+  .handler(({ data }) => run((deps) => reorderHandler(deps, data)))

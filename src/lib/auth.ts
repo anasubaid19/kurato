@@ -30,9 +30,12 @@ export function getAuth() {
   return auth
 }
 
+export async function getSession() {
+  return (await getAuth()).api.getSession({ headers: getRequestHeaders() })
+}
+
 export async function requireAdmin(): Promise<void> {
-  const session = await (await getAuth()).api.getSession({ headers: getRequestHeaders() })
-  if (!session) throw new Error('Unauthorized')
+  if (!(await getSession())) throw new Error('Unauthorized')
 }
 
 export async function createAdmin(db: Database, email: string, password: string): Promise<void> {
