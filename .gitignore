@@ -12,3 +12,5 @@ dist/
 !.env.example
 
 faiz-ui-app/
+
+kurato-backup-*

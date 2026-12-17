@@ -1,0 +1,31 @@
+services:
+  kurato:
+    build: .
+    image: kurato
+    init: true
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+      PORT: 3000
+    ports:
+      # Hanya di localhost: akses dari luar lewat reverse proxy (Caddy).
+      - "127.0.0.1:${KURATO_PORT:-3000}:3000"
+    volumes:
+      - kurato-data:/data
+
+  # Buat akun admin: docker compose run --rm admin
+  admin:
+    build:
+      context: .
+      target: admin
+    image: kurato-admin
+    profiles: [tools]
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+    volumes:
+      - kurato-data:/data
+
+volumes:
+  kurato-data:

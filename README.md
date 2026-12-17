@@ -32,7 +32,45 @@ Coba versi production: `bun run build && bun run start`.
 | `BETTER_AUTH_URL`    | alamat situs, mis. `https://kurato.example.com` |
 | `DATA_DIR`           | folder database dan foto, default `./data`      |
 
-## Deploy ke VPS
+## Deploy pakai Docker
+
+Butuh Docker dan Docker Compose di VPS. Bun tidak perlu di-install.
+
+1. Siapkan `.env`:
+
+   ```sh
+   cp .env.example .env
+   # isi BETTER_AUTH_SECRET (openssl rand -base64 32)
+   # isi BETTER_AUTH_URL dengan alamat situs, mis. https://kurato.example.com
+   ```
+
+2. Build dan jalankan:
+
+   ```sh
+   docker compose up -d --build
+   ```
+
+3. Buat akun admin (sekali saja):
+
+   ```sh
+   docker compose run --rm --build admin
+   ```
+
+4. Arahkan reverse proxy ke `127.0.0.1:3000` (contoh ada di `deploy/Caddyfile`). Kalau port 3000 sudah dipakai, tambahkan `KURATO_PORT=3001` di `.env`.
+
+Database dan foto disimpan di volume `kurato-data`, jadi tetap ada saat container di-build ulang. `docker compose down -v` menghapus volume itu beserta semua datanya.
+
+**Update:** tarik kode terbaru, lalu `docker compose up -d --build`.
+
+**Backup:**
+
+```sh
+docker compose stop kurato
+docker compose cp kurato:/data ./kurato-backup-$(date +%F)
+docker compose start kurato
+```
+
+## Deploy ke VPS tanpa Docker
 
 Asumsi: Ubuntu/Debian, Bun ada di `/usr/local/bin/bun`, Caddy terpasang, domain sudah mengarah ke VPS.
 
