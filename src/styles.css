@@ -1,1 +1,64 @@
 @import "tailwindcss";
+
+:root {
+  --radius: 0.625rem;
+  --background: oklch(96.2% 0.012 85);
+  --foreground: oklch(22% 0.012 60);
+  --card: oklch(98.8% 0.006 85);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(22% 0.012 60);
+  --primary-foreground: oklch(97% 0.01 85);
+  --secondary: oklch(92% 0.016 85);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(92% 0.016 85);
+  --muted-foreground: oklch(46% 0.018 65);
+  --accent: oklch(92% 0.016 85);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(51% 0.19 28);
+  --border: oklch(86% 0.018 80);
+  --input: oklch(82% 0.02 80);
+  --ring: oklch(58% 0.17 38);
+  --brand: oklch(52% 0.17 38);
+  --shopee: oklch(53% 0.19 35);
+  --tokopedia: oklch(47% 0.13 150);
+}
+
+@theme inline {
+  --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-shopee: var(--shopee);
+  --color-tokopedia: var(--tokopedia);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+}
