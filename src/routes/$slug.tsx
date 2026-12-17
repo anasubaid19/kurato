@@ -3,6 +3,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ProductRow } from '@/components/product/ProductRow'
 import { Button } from '@/components/ui/button'
+import { iconFor } from '@/lib/category-icons'
 import { getCategoryPage } from '@/lib/public.functions'
 
 export const Route = createFileRoute('/$slug')({
@@ -22,7 +23,17 @@ function CategoryPage() {
           <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} aria-hidden />
           Semua kategori
         </Button>
-        <h1 className="mt-4 text-display break-words">{category.name}</h1>
+        <div className="mt-4 flex items-center gap-4">
+          <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-muted">
+            <HugeiconsIcon
+              icon={iconFor(category.icon)}
+              strokeWidth={2}
+              className="size-7"
+              aria-hidden
+            />
+          </span>
+          <h1 className="min-w-0 text-display break-words">{category.name}</h1>
+        </div>
         <p className="mt-3 hidden text-lead text-pretty text-muted-foreground [@media(hover:none)]:block">
           Tap untuk buka link, tahan untuk lihat foto.
         </p>

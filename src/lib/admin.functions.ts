@@ -49,9 +49,10 @@ export const removeProduct = createServerFn({ method: 'POST' })
   .handler(({ data }) => run((deps) => removeProductHandler(deps, data)))
 
 export const saveCategory = createServerFn({ method: 'POST' })
-  .validator((data: { id?: number; name: string }) => ({
+  .validator((data: { id?: number; name: string; icon?: string | null }) => ({
     id: data.id ? Number(data.id) : undefined,
     name: String(data.name),
+    icon: data.icon ? String(data.icon) : null,
   }))
   .handler(({ data }) => run((deps) => saveCategoryHandler(deps, data)))
 

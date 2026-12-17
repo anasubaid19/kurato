@@ -27,6 +27,9 @@ export function openDb(path: string): Database {
   db.run('PRAGMA journal_mode=WAL')
   db.run('PRAGMA foreign_keys=ON')
   db.run(SCHEMA)
+  const columns = db.query<{ name: string }, []>('PRAGMA table_info(category)').all()
+  if (!columns.some((column) => column.name === 'icon'))
+    db.run('ALTER TABLE category ADD COLUMN icon TEXT')
   return db
 }
 

@@ -7,7 +7,8 @@ import { SearchInput } from '@/components/product/SearchInput'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
-import { Item, ItemActions, ItemContent, ItemTitle } from '@/components/ui/item'
+import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from '@/components/ui/item'
+import { iconFor } from '@/lib/category-icons'
 import { getHome } from '@/lib/public.functions'
 import { searchProducts } from '@/lib/search'
 
@@ -92,6 +93,12 @@ function Home() {
                   className="min-h-16 bg-card shadow-xs"
                   render={<Link to="/$slug" params={{ slug: category.slug }} />}
                 >
+                  <ItemMedia
+                    variant="icon"
+                    className="size-10 rounded-xl bg-muted text-foreground [&_svg:not([class*='size-'])]:size-5"
+                  >
+                    <HugeiconsIcon icon={iconFor(category.icon)} strokeWidth={2} aria-hidden />
+                  </ItemMedia>
                   <ItemContent className="min-w-0">
                     <ItemTitle className="line-clamp-none text-label break-words">
                       {category.name}

@@ -1,7 +1,15 @@
 import type { Database } from 'bun:sqlite'
+import { isCategoryIcon } from './category-icons'
 import { marketplaceOf } from './link'
 
-export type Category = { id: number; name: string; slug: string; position: number; count: number }
+export type Category = {
+  id: number
+  name: string
+  slug: string
+  icon: string | null
+  position: number
+  count: number
+}
 export type Product = {
   id: number
   categoryId: number
@@ -32,11 +40,17 @@ function cleanName(name: string) {
   return clean
 }
 
+function cleanIcon(icon: string | null | undefined) {
+  if (!icon) return null
+  if (!isCategoryIcon(icon)) throw new UserError('Ikon tidak dikenal.')
+  return icon
+}
+
 type ProductRow = Omit<Product, 'active'> & { active: number }
 
 export function catalog(db: Database) {
   const categorySql = (where: string, having = '') => `
-    SELECT c.id, c.name, c.slug, c.position, COUNT(p.id) AS count
+    SELECT c.id, c.name, c.slug, c.icon, c.position, COUNT(p.id) AS count
     FROM category c LEFT JOIN product p ON p.category_id = c.id AND p.active = 1
     ${where} GROUP BY c.id ${having} ORDER BY c.position, c.id`
 
@@ -63,26 +77,31 @@ export function catalog(db: Database) {
         .all(categoryId)
         .map((row) => ({ ...row, active: !!row.active })),
 
-    createCategory(name: string): Category {
+    createCategory(name: string, icon?: string | null): Category {
       const clean = cleanName(name)
+      const cleanedIcon = cleanIcon(icon)
       const slug = slugify(clean)
       if (!slug || RESERVED.has(slug))
         throw new UserError(`Nama “${clean}” tidak bisa dipakai. Coba nama lain.`)
       if (db.query('SELECT 1 FROM category WHERE slug = ?').get(slug))
         throw new UserError(`Kategori “${clean}” sudah ada. Pakai nama lain.`)
       const row = db
-        .query<Omit<Category, 'count'>, [string, string]>(
-          `INSERT INTO category (name, slug, position)
-           VALUES (?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM category))
-           RETURNING id, name, slug, position`,
+        .query<Omit<Category, 'count'>, [string, string, string | null]>(
+          `INSERT INTO category (name, slug, icon, position)
+           VALUES (?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM category))
+           RETURNING id, name, slug, icon, position`,
         )
-        .get(clean, slug)
+        .get(clean, slug, cleanedIcon)
       if (!row) throw new Error('insert category returned no row')
       return { ...row, count: 0 }
     },
 
-    renameCategory(id: number, name: string) {
-      db.run('UPDATE category SET name = ? WHERE id = ?', [cleanName(name), id])
+    updateCategory(id: number, name: string, icon?: string | null) {
+      db.run('UPDATE category SET name = ?, icon = ? WHERE id = ?', [
+        cleanName(name),
+        cleanIcon(icon),
+        id,
+      ])
     },
 
     deleteCategory(id: number) {

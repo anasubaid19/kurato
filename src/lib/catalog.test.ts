@@ -36,7 +36,7 @@ test('name without letters or digits is rejected', () => {
 
 test('rename keeps the slug', () => {
   const { id } = c.createCategory('Alat Dapur')
-  c.renameCategory(id, 'Dapur')
+  c.updateCategory(id, 'Dapur')
   expect(c.getCategoryBySlug('alat-dapur')?.name).toBe('Dapur')
 })
 
@@ -85,4 +85,12 @@ test('move swaps within the category and is a no-op at the edge', () => {
   expect(names()).toEqual(['b', 'a'])
   c.move('product', a.id, 1)
   expect(names()).toEqual(['b', 'a'])
+})
+
+test('category stores a valid icon and rejects unknown ones', () => {
+  const { id } = c.createCategory('Dapur', 'kitchen')
+  expect(c.getCategoryBySlug('dapur')?.icon).toBe('kitchen')
+  c.updateCategory(id, 'Dapur', 'coffee')
+  expect(c.getCategoryBySlug('dapur')?.icon).toBe('coffee')
+  expect(() => c.createCategory('Lain', 'nope')).toThrow(/Ikon/)
 })

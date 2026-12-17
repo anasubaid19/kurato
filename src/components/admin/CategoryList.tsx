@@ -13,7 +13,9 @@ import { Input } from '@/components/ui/input'
 import type { Result } from '@/lib/admin.functions'
 import { removeCategory, reorder, saveCategory } from '@/lib/admin.functions'
 import type { Category, Product } from '@/lib/catalog'
+import { iconFor } from '@/lib/category-icons'
 import { ConfirmDelete } from './ConfirmDelete'
+import { IconPicker } from './IconPicker'
 import { ProductList } from './ProductList'
 import { useAction } from './useAction'
 
@@ -22,8 +24,13 @@ type CategoryWithProducts = Category & { products: Product[] }
 export function CategoryList({ categories }: { categories: CategoryWithProducts[] }) {
   const { run, error, pending } = useAction()
   const [name, setName] = useState('')
+  const [icon, setIcon] = useState<string | null>(null)
   const [open, setOpen] = useState<number | null>(null)
-  const [renaming, setRenaming] = useState<{ id: number; name: string } | null>(null)
+  const [renaming, setRenaming] = useState<{
+    id: number
+    name: string
+    icon: string | null
+  } | null>(null)
   // Kategori asal aksi terakhir, supaya error tampil di kartunya. null = form tambah.
   const [actingOn, setActingOn] = useState<number | null>(null)
 
@@ -34,7 +41,10 @@ export function CategoryList({ categories }: { categories: CategoryWithProducts[
 
   async function add(event: React.FormEvent) {
     event.preventDefault()
-    if (await act(null, () => saveCategory({ data: { name } }))) setName('')
+    if (await act(null, () => saveCategory({ data: { name, icon } }))) {
+      setName('')
+      setIcon(null)
+    }
   }
   async function rename(event: React.FormEvent) {
     event.preventDefault()
@@ -51,17 +61,20 @@ export function CategoryList({ categories }: { categories: CategoryWithProducts[
 
   return (
     <div className="grid grid-cols-1 gap-3">
-      <form onSubmit={add} className="flex gap-2">
-        <Input
-          aria-label="Nama kategori baru"
-          placeholder="Kategori baru, mis. Alat Dapur"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          required
-        />
-        <Button type="submit" disabled={pending}>
-          Tambah
-        </Button>
+      <form onSubmit={add} className="grid gap-3 rounded-3xl border bg-card p-3 shadow-xs">
+        <div className="flex gap-2">
+          <Input
+            aria-label="Nama kategori baru"
+            placeholder="Kategori baru, mis. Alat Dapur"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+          />
+          <Button type="submit" disabled={pending}>
+            Tambah
+          </Button>
+        </div>
+        <IconPicker name="new-category-icon" value={icon} onChange={setIcon} />
       </form>
       {!errorInCard && errorMessage}
       {categories.length === 0 && (
@@ -78,19 +91,26 @@ export function CategoryList({ categories }: { categories: CategoryWithProducts[
       {categories.map((category, i) => (
         <section key={category.id} className="rounded-3xl border bg-card p-3 shadow-xs">
           {renaming?.id === category.id ? (
-            <form onSubmit={rename} className="flex flex-wrap gap-2">
-              <Input
-                aria-label="Nama kategori"
-                value={renaming.name}
-                onChange={(e) => setRenaming({ id: category.id, name: e.target.value })}
-                required
+            <form onSubmit={rename} className="grid gap-3">
+              <div className="flex flex-wrap gap-2">
+                <Input
+                  aria-label="Nama kategori"
+                  value={renaming.name}
+                  onChange={(e) => setRenaming({ ...renaming, name: e.target.value })}
+                  required
+                />
+                <Button type="submit" disabled={pending}>
+                  Simpan
+                </Button>
+                <Button type="button" variant="ghost" onClick={() => setRenaming(null)}>
+                  Batal
+                </Button>
+              </div>
+              <IconPicker
+                name={`category-icon-${category.id}`}
+                value={renaming.icon}
+                onChange={(key) => setRenaming({ ...renaming, icon: key })}
               />
-              <Button type="submit" disabled={pending}>
-                Simpan
-              </Button>
-              <Button type="button" variant="ghost" onClick={() => setRenaming(null)}>
-                Batal
-              </Button>
             </form>
           ) : (
             <div className="flex flex-wrap items-center gap-1 sm:flex-nowrap">
@@ -105,6 +125,12 @@ export function CategoryList({ categories }: { categories: CategoryWithProducts[
                   strokeWidth={2}
                   aria-hidden
                   className={`size-4 shrink-0 text-muted-foreground transition-transform duration-fast motion-reduce:transition-none ${open === category.id ? 'rotate-90' : ''}`}
+                />
+                <HugeiconsIcon
+                  icon={iconFor(category.icon)}
+                  strokeWidth={2}
+                  aria-hidden
+                  className="size-5 shrink-0"
                 />
                 <span className="min-w-0 break-words">{category.name}</span>
                 <Badge variant="secondary" className="tabular-nums">
@@ -142,7 +168,9 @@ export function CategoryList({ categories }: { categories: CategoryWithProducts[
                   variant="ghost"
                   size="icon"
                   aria-label={`Ubah nama ${category.name}`}
-                  onClick={() => setRenaming({ id: category.id, name: category.name })}
+                  onClick={() =>
+                    setRenaming({ id: category.id, name: category.name, icon: category.icon })
+                  }
                 >
                   <HugeiconsIcon icon={Edit02Icon} />
                 </Button>

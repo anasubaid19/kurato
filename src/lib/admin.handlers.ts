@@ -42,12 +42,12 @@ export async function removeProductHandler(deps: Deps, id: number): Promise<void
 
 export async function saveCategoryHandler(
   deps: Deps,
-  { id, name }: { id?: number; name: string },
+  { id, name, icon }: { id?: number; name: string; icon?: string | null },
 ): Promise<void> {
   await deps.requireAdmin()
   const c = catalog(deps.db)
-  if (id) c.renameCategory(id, name)
-  else c.createCategory(name)
+  if (id) c.updateCategory(id, name, icon)
+  else c.createCategory(name, icon)
 }
 
 export async function removeCategoryHandler(deps: Deps, id: number): Promise<void> {
