@@ -21,3 +21,16 @@ test('extracts url from share text', () => {
   )
   expect(extractUrl('tidak ada link')).toBeNull()
 })
+
+test.each([
+  ['https://shope.ee/abc123', 'shopee'],
+  ['https://tokopedia.link/abc123', 'tokopedia'],
+  ['https://shope.ee.evil.com/x', null],
+  ['https://eviltokopedia.link/x', null],
+] as const)('official shortlink domains: %s -> %p', (url, expected) =>
+  expect(marketplaceOf(url)).toBe(expected),
+)
+
+test.each(['.', ',', ')', '!', '?', ').'])('drops trailing %p from share text', (tail) => {
+  expect(extractUrl(`Cek https://s.shopee.co.id/abc${tail}`)).toBe('https://s.shopee.co.id/abc')
+})

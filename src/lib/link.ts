@@ -3,7 +3,9 @@ export type Marketplace = 'shopee' | 'tokopedia'
 const DOMAINS: [string, Marketplace][] = [
   ['shopee.co.id', 'shopee'],
   ['shp.ee', 'shopee'],
+  ['shope.ee', 'shopee'],
   ['tokopedia.com', 'tokopedia'],
+  ['tokopedia.link', 'tokopedia'],
 ]
 
 export const isHost = (host: string, domain: string) =>
@@ -16,5 +18,5 @@ export function marketplaceOf(url: string): Marketplace | null {
 }
 
 export function extractUrl(text: string): string | null {
-  return text.match(/https:\/\/\S+/)?.[0] ?? null
+  return text.match(/https:\/\/\S+/)?.[0].replace(/[.,)\]!?]+$/, '') ?? null
 }
