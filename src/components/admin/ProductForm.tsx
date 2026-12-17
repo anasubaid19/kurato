@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { Switch } from '@/components/ui/switch'
 import { fetchFromLink, saveProduct } from '@/lib/admin.functions'
 import type { Category, Product } from '@/lib/catalog'
 import { extractUrl } from '@/lib/link'
@@ -70,9 +72,9 @@ export function ProductForm({ categories, categoryId, product, onDone }: Props) 
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-4 rounded-xl border bg-card p-4">
-      <div className="grid gap-2">
-        <Label htmlFor="url">Link Shopee / Tokopedia</Label>
+    <form onSubmit={submit} className="grid gap-4 rounded-3xl border bg-card p-4 shadow-xs">
+      <Field className="gap-2">
+        <FieldLabel htmlFor="url">Link Shopee / Tokopedia</FieldLabel>
         <Input
           id="url"
           value={url}
@@ -88,30 +90,30 @@ export function ProductForm({ categories, categoryId, product, onDone }: Props) 
             {notice}
           </p>
         )}
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="name">Nama barang</Label>
+      </Field>
+      <Field className="gap-2">
+        <FieldLabel htmlFor="name">Nama barang</FieldLabel>
         <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="category">Kategori</Label>
-        <select
+      </Field>
+      <Field className="gap-2">
+        <FieldLabel htmlFor="category">Kategori</FieldLabel>
+        <NativeSelect
           id="category"
+          className="w-full"
           value={category}
           onChange={(e) => setCategory(Number(e.target.value))}
-          className="h-10 rounded-md border border-input bg-transparent px-3 text-base"
         >
           {categories.map((c) => (
-            <option key={c.id} value={c.id}>
+            <NativeSelectOption key={c.id} value={c.id}>
               {c.name}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="photo">Foto (JPG, PNG, WebP, maks 5 MB)</Label>
+        </NativeSelect>
+      </Field>
+      <Field className="gap-2">
+        <FieldLabel htmlFor="photo">Foto (JPG, PNG, WebP, maks 5 MB)</FieldLabel>
         {preview && (
-          <img src={preview} alt="Pratinjau foto" className="size-28 rounded-md object-cover" />
+          <img src={preview} alt="Pratinjau foto" className="size-28! rounded-2xl object-cover" />
         )}
         <Input
           id="photo"
@@ -127,21 +129,12 @@ export function ProductForm({ categories, categoryId, product, onDone }: Props) 
             Hapus foto ini
           </Button>
         )}
-      </div>
-      <label className="flex min-h-11 items-center gap-3 text-sm">
-        <input
-          type="checkbox"
-          checked={active}
-          onChange={(e) => setActive(e.target.checked)}
-          className="size-5 accent-(--brand)"
-        />
-        Tampilkan di website
-      </label>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      </Field>
+      <Field orientation="horizontal" className="min-h-11">
+        <FieldLabel htmlFor="active">Tampilkan di website</FieldLabel>
+        <Switch id="active" checked={active} onCheckedChange={setActive} />
+      </Field>
+      {error && <FieldError>{error}</FieldError>}
       <div className="flex gap-2">
         <Button type="submit" disabled={pending || fetching}>
           {pending ? 'Menyimpan…' : 'Simpan'}

@@ -6,6 +6,8 @@ import {
   Scripts,
   useRouterState,
 } from '@tanstack/react-router'
+import { ThemeProvider } from 'next-themes'
+import { ToggleTheme } from '@/components/toggle-theme'
 import appCss from '../styles.css?url'
 
 export const Route = createRootRoute({
@@ -19,9 +21,12 @@ export const Route = createRootRoute({
   }),
   component: Root,
   notFoundComponent: () => (
-    <div className="py-32">
-      <h1 className="font-display text-4xl italic">Halaman tidak ditemukan</h1>
-      <Link to="/" className="mt-4 inline-flex min-h-11 items-center underline">
+    <div className="py-32 text-center">
+      <h1 className="text-title">Halaman tidak ditemukan</h1>
+      <Link
+        to="/"
+        className="mt-4 inline-flex min-h-11 items-center text-label underline underline-offset-4"
+      >
         Kembali ke semua kategori
       </Link>
     </div>
@@ -31,24 +36,35 @@ export const Route = createRootRoute({
 function Root() {
   const isAdmin = useRouterState({ select: (s) => s.location.pathname.startsWith('/admin') })
   return (
-    <html lang="id">
+    <html lang="id" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
       <body>
-        {isAdmin ? (
-          <Outlet />
-        ) : (
-          <div className="mx-auto flex min-h-dvh max-w-2xl flex-col px-5">
-            <main className="flex-1">
-              <Outlet />
-            </main>
-            <footer className="mt-16 py-8 text-xs leading-relaxed text-muted-foreground">
-              Beberapa link di sini adalah link affiliate. Saya bisa dapat komisi kalau kamu belanja
-              lewat link ini, tanpa biaya tambahan untukmu.
-            </footer>
-          </div>
-        )}
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+          {isAdmin ? (
+            <Outlet />
+          ) : (
+            <div className="flex min-h-dvh flex-col pt-4">
+              <header className="sticky top-4 z-40 mx-auto flex h-14 w-[92svw] items-center justify-between rounded-full border bg-background/95 pr-3 pl-2 shadow-sm backdrop-blur-sm [corner-shape:squircle] supports-backdrop-filter:bg-background/50 md:max-w-2xl">
+                <Link
+                  to="/"
+                  className="flex h-10 items-center rounded-full px-3 text-base font-semibold tracking-tight outline-none [corner-shape:squircle] hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring"
+                >
+                  kurato
+                </Link>
+                <ToggleTheme />
+              </header>
+              <main className="mx-auto w-full max-w-2xl flex-1 px-page">
+                <Outlet />
+              </main>
+              <footer className="mx-auto mt-section w-full max-w-2xl px-page py-8 text-center text-caption text-balance">
+                Beberapa link di sini adalah link affiliate. Saya bisa dapat komisi kalau kamu
+                belanja lewat link ini, tanpa biaya tambahan untukmu.
+              </footer>
+            </div>
+          )}
+        </ThemeProvider>
         <Scripts />
       </body>
     </html>

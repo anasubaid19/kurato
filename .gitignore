@@ -10,3 +10,5 @@ dist/
 .DS_Store
 .env.*
 !.env.example
+
+faiz-ui-app/

@@ -1,7 +1,6 @@
 import {
   ArrowDown01Icon,
   ArrowUp01Icon,
-  Delete02Icon,
   Edit02Icon,
   PlusSignIcon,
 } from '@hugeicons/core-free-icons'
@@ -10,6 +9,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { removeProduct, reorder } from '@/lib/admin.functions'
 import type { Category, Product } from '@/lib/catalog'
+import { ConfirmDelete } from './ConfirmDelete'
 import { ProductForm } from './ProductForm'
 import { useAction } from './useAction'
 
@@ -21,7 +21,7 @@ export function ProductList({ categories, categoryId, products }: Props) {
   const close = () => setEditing(null)
 
   return (
-    <div className="grid gap-2 pt-3">
+    <div className="grid grid-cols-1 gap-2 pt-3">
       {products.map((product, i) =>
         editing === product.id ? (
           <ProductForm
@@ -32,11 +32,15 @@ export function ProductList({ categories, categoryId, products }: Props) {
             onDone={close}
           />
         ) : (
-          <div key={product.id} className="flex items-center gap-1 rounded-lg bg-secondary/60 pl-3">
-            <span className="min-w-0 flex-1 truncate text-sm">
+          <div
+            key={product.id}
+            className="flex flex-wrap items-center gap-1 rounded-2xl bg-muted/50 py-1 pr-1 pl-3 sm:flex-nowrap"
+          >
+            <span className="min-w-0 basis-full break-words py-2 text-sm sm:flex-1 sm:basis-0">
               {product.name}
               {!product.active && <span className="text-muted-foreground"> · disembunyikan</span>}
             </span>
+            <span aria-hidden className="flex-1 sm:hidden" />
             <Button
               variant="ghost"
               size="icon"
@@ -67,18 +71,12 @@ export function ProductList({ categories, categoryId, products }: Props) {
             >
               <HugeiconsIcon icon={Edit02Icon} />
             </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={`Hapus ${product.name}`}
+            <ConfirmDelete
+              title={`Hapus "${product.name}"?`}
+              label={`Hapus ${product.name}`}
               disabled={pending}
-              onClick={() =>
-                confirm(`Hapus "${product.name}"?`) &&
-                run(() => removeProduct({ data: product.id }))
-              }
-            >
-              <HugeiconsIcon icon={Delete02Icon} />
-            </Button>
+              onConfirm={() => run(() => removeProduct({ data: product.id }))}
+            />
           </div>
         ),
       )}

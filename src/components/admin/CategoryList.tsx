@@ -1,15 +1,19 @@
 import {
   ArrowDown01Icon,
+  ArrowRight01Icon,
   ArrowUp01Icon,
-  Delete02Icon,
   Edit02Icon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { useState } from 'react'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { Input } from '@/components/ui/input'
+import type { Result } from '@/lib/admin.functions'
 import { removeCategory, reorder, saveCategory } from '@/lib/admin.functions'
 import type { Category, Product } from '@/lib/catalog'
+import { ConfirmDelete } from './ConfirmDelete'
 import { ProductList } from './ProductList'
 import { useAction } from './useAction'
 
@@ -20,18 +24,33 @@ export function CategoryList({ categories }: { categories: CategoryWithProducts[
   const [name, setName] = useState('')
   const [open, setOpen] = useState<number | null>(null)
   const [renaming, setRenaming] = useState<{ id: number; name: string } | null>(null)
+  // Kategori asal aksi terakhir, supaya error tampil di kartunya. null = form tambah.
+  const [actingOn, setActingOn] = useState<number | null>(null)
+
+  function act(id: number | null, action: () => Promise<Result>): Promise<boolean> {
+    setActingOn(id)
+    return run(action)
+  }
 
   async function add(event: React.FormEvent) {
     event.preventDefault()
-    if (await run(() => saveCategory({ data: { name } }))) setName('')
+    if (await act(null, () => saveCategory({ data: { name } }))) setName('')
   }
   async function rename(event: React.FormEvent) {
     event.preventDefault()
-    if (renaming && (await run(() => saveCategory({ data: renaming })))) setRenaming(null)
+    if (renaming && (await act(renaming.id, () => saveCategory({ data: renaming }))))
+      setRenaming(null)
   }
 
+  const errorInCard = categories.some((category) => category.id === actingOn)
+  const errorMessage = error && (
+    <p role="alert" className="text-sm text-destructive">
+      {error}
+    </p>
+  )
+
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <form onSubmit={add} className="flex gap-2">
         <Input
           aria-label="Nama kategori baru"
@@ -44,15 +63,22 @@ export function CategoryList({ categories }: { categories: CategoryWithProducts[
           Tambah
         </Button>
       </form>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
+      {!errorInCard && errorMessage}
+      {categories.length === 0 && (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyTitle>Belum ada kategori</EmptyTitle>
+            <EmptyDescription>
+              Buat satu dulu, misalnya Alat Dapur. Setelah itu kamu bisa menambah barang di
+              dalamnya.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       )}
       {categories.map((category, i) => (
-        <section key={category.id} className="rounded-xl border bg-card p-3">
+        <section key={category.id} className="rounded-3xl border bg-card p-3 shadow-xs">
           {renaming?.id === category.id ? (
-            <form onSubmit={rename} className="flex gap-2">
+            <form onSubmit={rename} className="flex flex-wrap gap-2">
               <Input
                 aria-label="Nama kategori"
                 value={renaming.name}
@@ -67,62 +93,69 @@ export function CategoryList({ categories }: { categories: CategoryWithProducts[
               </Button>
             </form>
           ) : (
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1 sm:flex-nowrap">
               <button
                 type="button"
                 aria-expanded={open === category.id}
                 onClick={() => setOpen(open === category.id ? null : category.id)}
-                className="min-h-11 min-w-0 flex-1 truncate text-left font-display text-xl"
+                className="flex min-h-11 min-w-0 basis-full items-center gap-2 rounded-2xl px-2 text-left text-label outline-none focus-visible:ring-3 focus-visible:ring-ring sm:flex-1 sm:basis-0"
               >
-                {category.name}
-                <span className="ml-2 font-sans text-xs text-muted-foreground">
+                <HugeiconsIcon
+                  icon={ArrowRight01Icon}
+                  strokeWidth={2}
+                  aria-hidden
+                  className={`size-4 shrink-0 text-muted-foreground transition-transform duration-fast motion-reduce:transition-none ${open === category.id ? 'rotate-90' : ''}`}
+                />
+                <span className="min-w-0 break-words">{category.name}</span>
+                <Badge variant="secondary" className="tabular-nums">
                   {category.products.length}
-                </span>
+                </Badge>
               </button>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={`Naikkan ${category.name}`}
-                disabled={pending || i === 0}
-                onClick={() =>
-                  run(() => reorder({ data: { table: 'category', id: category.id, dir: -1 } }))
-                }
-              >
-                <HugeiconsIcon icon={ArrowUp01Icon} />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={`Turunkan ${category.name}`}
-                disabled={pending || i === categories.length - 1}
-                onClick={() =>
-                  run(() => reorder({ data: { table: 'category', id: category.id, dir: 1 } }))
-                }
-              >
-                <HugeiconsIcon icon={ArrowDown01Icon} />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={`Ubah nama ${category.name}`}
-                onClick={() => setRenaming({ id: category.id, name: category.name })}
-              >
-                <HugeiconsIcon icon={Edit02Icon} />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={`Hapus ${category.name}`}
-                disabled={pending}
-                onClick={() =>
-                  confirm(`Hapus kategori "${category.name}"?`) &&
-                  run(() => removeCategory({ data: category.id }))
-                }
-              >
-                <HugeiconsIcon icon={Delete02Icon} />
-              </Button>
+              <div className="ml-auto flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Naikkan ${category.name}`}
+                  disabled={pending || i === 0}
+                  onClick={() =>
+                    act(category.id, () =>
+                      reorder({ data: { table: 'category', id: category.id, dir: -1 } }),
+                    )
+                  }
+                >
+                  <HugeiconsIcon icon={ArrowUp01Icon} />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Turunkan ${category.name}`}
+                  disabled={pending || i === categories.length - 1}
+                  onClick={() =>
+                    act(category.id, () =>
+                      reorder({ data: { table: 'category', id: category.id, dir: 1 } }),
+                    )
+                  }
+                >
+                  <HugeiconsIcon icon={ArrowDown01Icon} />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Ubah nama ${category.name}`}
+                  onClick={() => setRenaming({ id: category.id, name: category.name })}
+                >
+                  <HugeiconsIcon icon={Edit02Icon} />
+                </Button>
+                <ConfirmDelete
+                  title={`Hapus kategori "${category.name}"?`}
+                  label={`Hapus ${category.name}`}
+                  disabled={pending}
+                  onConfirm={() => act(category.id, () => removeCategory({ data: category.id }))}
+                />
+              </div>
             </div>
           )}
+          {actingOn === category.id && errorMessage && <div className="pt-2">{errorMessage}</div>}
           {open === category.id && (
             <ProductList
               categories={categories}
