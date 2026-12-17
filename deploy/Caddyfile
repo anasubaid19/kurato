@@ -1,5 +1,5 @@
-# Ganti kurato.example.com dengan domainmu. HTTPS diurus otomatis oleh Caddy.
-kurato.example.com {
+# HTTPS diurus otomatis oleh Caddy (butuh DNS-only / grey cloud di Cloudflare).
+affiliate.anasubaid.my.id {
 	encode zstd gzip
 	request_body {
 		max_size 6MB
