@@ -10,6 +10,8 @@ import {
 import { getSession, requireAdmin } from './auth'
 import { catalog, UserError } from './catalog'
 import { getDb } from './db'
+import { extractUrl } from './link'
+import { scrapeProduct } from './scrape'
 
 export type Result = { ok: true } | { ok: false; error: string; unauthorized?: boolean }
 
@@ -60,3 +62,20 @@ export const removeCategory = createServerFn({ method: 'POST' })
 export const reorder = createServerFn({ method: 'POST' })
   .validator((data: { table: 'category' | 'product'; id: number; dir: -1 | 1 }) => data)
   .handler(({ data }) => run((deps) => reorderHandler(deps, data)))
+
+export const fetchFromLink = createServerFn({ method: 'POST' })
+  .validator((text: string) => String(text))
+  .handler(async ({ data }) => {
+    let found = { title: null as string | null, image: null as string | null }
+    const result = await run(async ({ requireAdmin }) => {
+      await requireAdmin()
+      const scraped = await scrapeProduct(extractUrl(data) ?? data.trim())
+      if (!scraped.title && !scraped.image)
+        throw new UserError('Tidak bisa ambil otomatis, upload foto manual ya.')
+      found = {
+        title: scraped.title,
+        image: scraped.image ? Buffer.from(scraped.image).toString('base64') : null,
+      }
+    })
+    return result.ok ? { ...result, ...found } : result
+  })

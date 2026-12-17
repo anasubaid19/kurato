@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { saveProduct } from '@/lib/admin.functions'
+import { fetchFromLink, saveProduct } from '@/lib/admin.functions'
 import type { Category, Product } from '@/lib/catalog'
 import { extractUrl } from '@/lib/link'
 import { useAction } from './useAction'
@@ -33,6 +33,29 @@ export function ProductForm({ categories, categoryId, product, onDone }: Props) 
   const current = product?.image && !removePhoto ? `/img/${product.image}` : null
   const preview = objectUrl ?? current
 
+  const [notice, setNotice] = useState('')
+  const [fetching, setFetching] = useState(false)
+
+  async function fill() {
+    setFetching(true)
+    setNotice('')
+    try {
+      const result = await fetchFromLink({ data: url })
+      if (!result.ok) return setNotice(result.error)
+      if (!('image' in result)) return
+      if (result.title && !name.trim()) setName(result.title)
+      if (!result.image) return setNotice('Fotonya tidak dapat, upload foto manual ya.')
+      const bytes = Uint8Array.from(atob(result.image), (c) => c.charCodeAt(0))
+      setPhoto(new File([bytes], 'foto'))
+      setRemovePhoto(false)
+      setNotice('Cek dulu fotonya sudah benar, baru simpan.')
+    } catch {
+      setNotice('Tidak bisa terhubung ke server. Coba lagi.')
+    } finally {
+      setFetching(false)
+    }
+  }
+
   async function submit(event: React.FormEvent) {
     event.preventDefault()
     const form = new FormData()
@@ -57,6 +80,14 @@ export function ProductForm({ categories, categoryId, product, onDone }: Props) 
           placeholder="Tempel link atau teks share"
           required
         />
+        <Button type="button" variant="outline" onClick={fill} disabled={!url || fetching}>
+          {fetching ? 'Mengambil…' : 'Ambil dari link'}
+        </Button>
+        {notice && (
+          <p role="status" className="text-sm text-muted-foreground">
+            {notice}
+          </p>
+        )}
       </div>
       <div className="grid gap-2">
         <Label htmlFor="name">Nama barang</Label>
@@ -112,7 +143,7 @@ export function ProductForm({ categories, categoryId, product, onDone }: Props) 
         </p>
       )}
       <div className="flex gap-2">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending || fetching}>
           {pending ? 'Menyimpan…' : 'Simpan'}
         </Button>
         <Button type="button" variant="ghost" onClick={onDone} disabled={pending}>
