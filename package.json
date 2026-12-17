@@ -1,0 +1,37 @@
+{
+  "name": "kurato",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --bun vite dev --port 3000",
+    "build": "bun --bun vite build",
+    "start": "bun .output/server/index.mjs",
+    "check": "biome check . && tsc --noEmit",
+    "admin:create": "bun scripts/create-admin.ts"
+  },
+  "dependencies": {
+    "@hugeicons/core-free-icons": "^4.5.0",
+    "@hugeicons/react": "^1.1.11",
+    "@tanstack/react-router": "^1.171.0",
+    "@tanstack/react-start": "^1.170",
+    "better-auth": "^1.7.30",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "nitro": "3.0.261211-rc",
+    "radix-ui": "^1.9.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/bun": "^1.4.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  }
+}
