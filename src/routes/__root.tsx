@@ -7,8 +7,8 @@ import {
   useRouterState,
 } from '@tanstack/react-router'
 import { ThemeProvider } from 'next-themes'
-import { AuroraVeil } from '@/components/aurora-veil'
 import { ToggleTheme } from '@/components/toggle-theme'
+import { ShaderMetal } from '@/components/ui/shader-metal'
 import appCss from '../styles.css?url'
 
 export const Route = createRootRoute({
@@ -46,8 +46,13 @@ function Root() {
           {isAdmin ? (
             <Outlet />
           ) : (
-            <div className="isolate flex min-h-dvh flex-col pt-4 [--muted-foreground:oklch(0.42_0_0)] dark:[--muted-foreground:oklch(0.8_0_0)]">
-              <AuroraVeil />
+            <div className="relative isolate flex min-h-dvh flex-col pt-4 [--muted-foreground:oklch(0.42_0_0)] dark:[--muted-foreground:oklch(0.8_0_0)]">
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[26rem] opacity-35 [mask-image:linear-gradient(#000_35%,transparent)] dark:opacity-30"
+              >
+                <ShaderMetal metal="graphite" ribbons={2} speed={0.1} />
+              </div>
               <header className="sticky top-4 z-40 mx-auto flex h-14 w-[92svw] items-center justify-between rounded-full border bg-background/95 pr-3 pl-2 shadow-sm backdrop-blur-sm [corner-shape:squircle] supports-backdrop-filter:bg-background/50 md:max-w-2xl">
                 <Link
                   to="/"
