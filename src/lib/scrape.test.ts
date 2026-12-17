@@ -7,14 +7,16 @@ const html = (image: string) =>
 
 function fake(routes: Record<string, () => Response>) {
   const calls: string[] = []
-  const fetcher = (async (input: string | URL | Request) => {
+  const agents: string[] = []
+  const fetcher = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : String(input)
     calls.push(url)
+    agents.push((init?.headers as Record<string, string> | undefined)?.['user-agent'] ?? '')
     const route = routes[url]
     if (!route) throw new Error(`unexpected fetch ${url}`)
     return route()
   }) as typeof fetch
-  return { fetcher, calls }
+  return { fetcher, calls, agents }
 }
 const page = 'https://shopee.co.id/panci'
 const none = { title: null, image: null }
@@ -26,6 +28,19 @@ test('reads og:title and og:image from a marketplace CDN', async () => {
     [cdn]: () => new Response(PNG),
   })
   expect(await scrapeProduct(page, fetcher)).toEqual({ title: 'Panci & Tutup', image: PNG })
+})
+
+test('uses a crawler UA for Shopee and a mobile browser UA for Tokopedia', async () => {
+  const shopee = 'https://shopee.co.id/panci'
+  const tokped = 'https://www.tokopedia.com/toko/barang'
+  const { fetcher, agents } = fake({
+    [shopee]: () => new Response(html('https://evil.com/x.png')),
+    [tokped]: () => new Response(html('https://evil.com/x.png')),
+  })
+  await scrapeProduct(shopee, fetcher)
+  await scrapeProduct(tokped, fetcher)
+  expect(agents[0]).toBe('Twitterbot/1.0')
+  expect(agents[1]).toContain('iPhone')
 })
 
 test('follows a shortlink that redirects to the marketplace', async () => {
@@ -74,4 +89,13 @@ test('a non-marketplace url is never fetched', async () => {
   const { fetcher, calls } = fake({})
   expect(await scrapeProduct('https://localhost/', fetcher)).toEqual(none)
   expect(calls).toEqual([])
+})
+
+test('strips the Promo prefix and Tokopedia suffix from the title', async () => {
+  const page = 'https://www.tokopedia.com/toko/barang'
+  const { fetcher } = fake({
+    [page]: () =>
+      new Response('<meta property="og:title" content="Promo Panci Besar di Toko | Tokopedia"/>'),
+  })
+  expect((await scrapeProduct(page, fetcher)).title).toBe('Panci Besar di Toko')
 })

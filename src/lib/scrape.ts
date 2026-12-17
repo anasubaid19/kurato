@@ -7,8 +7,24 @@ const IMAGE_DOMAINS = ['susercontent.com', 'tokopedia.net', 'tokopedia-static.ne
 const MAX_HTML_BYTES = 2 * 1024 * 1024
 const MAX_REDIRECTS = 5
 const TIMEOUT_MS = 8000
-// User-agent jujur. Kalau marketplace menolak, admin upload foto manual.
+// Tokopedia memutus koneksi untuk UA bot (termasuk crawler pratinjau), jadi pakai UA browser ponsel.
+// Gambar tetap diambil dengan UA jujur. Kalau diblokir, admin isi manual.
 const HEADERS = { 'user-agent': 'kurato-link-preview/1.0' }
+const TOKOPEDIA_HEADERS = {
+  'user-agent':
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+}
+// Shopee hanya mengirim og:title/og:image ke crawler pratinjau tautan; UA biasa dapat shell SPA tanpa og.
+const SHOPEE_HEADERS = { 'user-agent': 'Twitterbot/1.0' }
+const headersFor = (url: string) =>
+  marketplaceOf(url) === 'shopee' ? SHOPEE_HEADERS : TOKOPEDIA_HEADERS
+
+/** Judul og:title Tokopedia: "Promo <nama> di <toko> | Tokopedia". Buang awalan dan akhiran yang pasti. */
+const cleanTitle = (title: string | null) =>
+  title
+    ?.replace(/\s*\|\s*Tokopedia\s*$/i, '')
+    .replace(/^Promo\s+/i, '')
+    .trim() || null
 
 const ENTITIES: Record<string, string> = { amp: '&', quot: '"', '#39': "'", lt: '<', gt: '>' }
 const decode = (s: string) =>
@@ -33,7 +49,7 @@ async function fetchPage(start: string, fetcher: typeof fetch, signal: AbortSign
   let url = start
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     if (!marketplaceOf(url)) return null
-    const res = await fetcher(url, { redirect: 'manual', signal, headers: HEADERS })
+    const res = await fetcher(url, { redirect: 'manual', signal, headers: headersFor(url) })
     const location = res.headers.get('location')
     if (res.status < 300 || res.status >= 400 || !location) return readCapped(res, MAX_HTML_BYTES)
     await res.body?.cancel()
@@ -69,6 +85,7 @@ export async function scrapeProduct(url: string, fetcher: typeof fetch = fetch):
     const html = await fetchPage(url, fetcher, signal)
     if (!html) return { title: null, image: null }
     tags = readTags(html)
+    if (marketplaceOf(url) === 'tokopedia') tags.title = cleanTitle(tags.title)
   } catch {
     return { title: null, image: null }
   }
