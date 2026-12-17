@@ -23,8 +23,8 @@ function CategoryPage() {
           Semua kategori
         </Button>
         <h1 className="mt-4 text-display break-words">{category.name}</h1>
-        <p className="mt-3 hidden text-lead text-muted-foreground [@media(hover:none)]:block">
-          Tahan nama barang untuk lihat foto. Tap untuk buka link.
+        <p className="mt-3 hidden text-lead text-pretty text-muted-foreground [@media(hover:none)]:block">
+          Tap untuk buka link, tahan untuk lihat foto.
         </p>
       </header>
       <ul className="flex flex-col gap-2.5">

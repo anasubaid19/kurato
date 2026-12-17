@@ -14,9 +14,16 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 
-type Props = { title: string; label: string; disabled: boolean; onConfirm: () => void }
+type Props = {
+  title: string
+  description: string
+  action: string
+  label: string
+  disabled: boolean
+  onConfirm: () => void
+}
 
-export function ConfirmDelete({ title, label, disabled, onConfirm }: Props) {
+export function ConfirmDelete({ title, description, action, label, disabled, onConfirm }: Props) {
   const [open, setOpen] = useState(false)
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
@@ -29,7 +36,7 @@ export function ConfirmDelete({ title, label, disabled, onConfirm }: Props) {
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>Tindakan ini tidak bisa dibatalkan.</AlertDialogDescription>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Batal</AlertDialogCancel>
@@ -40,7 +47,7 @@ export function ConfirmDelete({ title, label, disabled, onConfirm }: Props) {
               onConfirm()
             }}
           >
-            Hapus
+            {action}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

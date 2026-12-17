@@ -22,7 +22,7 @@ async function run(action: (deps: Deps) => Promise<void>): Promise<Result> {
   } catch (error) {
     if (error instanceof UserError) return { ok: false, error: error.message }
     if (error instanceof Error && error.message === 'Unauthorized')
-      return { ok: false, error: 'Sesi habis, masuk lagi.', unauthorized: true }
+      return { ok: false, error: 'Sesi kamu sudah habis. Masuk lagi, ya.', unauthorized: true }
     console.error(error)
     return { ok: false, error: 'Terjadi kesalahan di server. Coba lagi.' }
   }
@@ -71,7 +71,9 @@ export const fetchFromLink = createServerFn({ method: 'POST' })
       await requireAdmin()
       const scraped = await scrapeProduct(extractUrl(data) ?? data.trim())
       if (!scraped.title && !scraped.image)
-        throw new UserError('Tidak bisa ambil otomatis, upload foto manual ya.')
+        throw new UserError(
+          'Tidak bisa mengambil data dari link ini. Isi nama dan upload foto manual, ya.',
+        )
       found = {
         title: scraped.title,
         image: scraped.image ? Buffer.from(scraped.image).toString('base64') : null,

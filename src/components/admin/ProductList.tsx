@@ -72,7 +72,9 @@ export function ProductList({ categories, categoryId, products }: Props) {
               <HugeiconsIcon icon={Edit02Icon} />
             </Button>
             <ConfirmDelete
-              title={`Hapus "${product.name}"?`}
+              title={`Hapus “${product.name}”?`}
+              description="Link dan fotonya ikut terhapus dan tidak bisa dikembalikan."
+              action="Hapus barang"
               label={`Hapus ${product.name}`}
               disabled={pending}
               onConfirm={() => run(() => removeProduct({ data: product.id }))}

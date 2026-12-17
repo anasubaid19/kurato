@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from '@/components/ui/item'
 import type { Product } from '@/lib/catalog'
 import { marketplaceOf } from '@/lib/link'
+import { PreviewCard } from './PreviewCard'
 import { type GestureEvent, type GestureState, gesture, HOLD_MS } from './preview-gesture'
 
 const CARD = { width: 232, height: 276, gap: 20, edge: 12 }
@@ -133,12 +134,7 @@ export function ProductRow({ product, index }: { product: Product; index: number
         </ItemActions>
       </Item>
       {at && (
-        <div
-          aria-hidden
-          style={{ left: at.x, top: at.y, width: CARD.width }}
-          className="pointer-events-none fixed z-50 animate-in rounded-3xl bg-popover p-2 pb-3 text-popover-foreground shadow-xl ring-1 ring-foreground/5 duration-200 fade-in-0 zoom-in-95 motion-reduce:animate-none dark:ring-foreground/10"
-          data-preview-card=""
-        >
+        <PreviewCard at={at} width={CARD.width}>
           {product.image && !broken ? (
             <img
               src={`/img/${product.image}`}
@@ -155,7 +151,7 @@ export function ProductRow({ product, index }: { product: Product; index: number
             </div>
           )}
           <p className="mt-2.5 truncate px-2 text-center text-label">{product.name}</p>
-        </div>
+        </PreviewCard>
       )}
     </li>
   )

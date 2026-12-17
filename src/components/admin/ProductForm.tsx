@@ -7,6 +7,7 @@ import { Switch } from '@/components/ui/switch'
 import { fetchFromLink, saveProduct } from '@/lib/admin.functions'
 import type { Category, Product } from '@/lib/catalog'
 import { extractUrl } from '@/lib/link'
+import { PhotoField } from './PhotoField'
 import { useAction } from './useAction'
 
 type Props = {
@@ -46,11 +47,11 @@ export function ProductForm({ categories, categoryId, product, onDone }: Props) 
       if (!result.ok) return setNotice(result.error)
       if (!('image' in result)) return
       if (result.title && !name.trim()) setName(result.title)
-      if (!result.image) return setNotice('Fotonya tidak dapat, upload foto manual ya.')
+      if (!result.image) return setNotice('Fotonya tidak ditemukan. Upload foto manual, ya.')
       const bytes = Uint8Array.from(atob(result.image), (c) => c.charCodeAt(0))
       setPhoto(new File([bytes], 'foto'))
       setRemovePhoto(false)
-      setNotice('Cek dulu fotonya sudah benar, baru simpan.')
+      setNotice('Cek fotonya dulu. Kalau sudah benar, simpan.')
     } catch {
       setNotice('Tidak bisa terhubung ke server. Coba lagi.')
     } finally {
@@ -110,26 +111,14 @@ export function ProductForm({ categories, categoryId, product, onDone }: Props) 
           ))}
         </NativeSelect>
       </Field>
-      <Field className="gap-2">
-        <FieldLabel htmlFor="photo">Foto (JPG, PNG, WebP, maks 5 MB)</FieldLabel>
-        {preview && (
-          <img src={preview} alt="Pratinjau foto" className="size-28! rounded-2xl object-cover" />
-        )}
-        <Input
-          id="photo"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          onChange={(e) => {
-            setPhoto(e.target.files?.[0] ?? null)
-            setRemovePhoto(false)
-          }}
-        />
-        {current && !photo && (
-          <Button type="button" variant="ghost" size="sm" onClick={() => setRemovePhoto(true)}>
-            Hapus foto ini
-          </Button>
-        )}
-      </Field>
+      <PhotoField
+        preview={preview}
+        onPick={(file) => {
+          setPhoto(file)
+          setRemovePhoto(false)
+        }}
+        onRemove={() => (photo ? setPhoto(null) : setRemovePhoto(true))}
+      />
       <Field orientation="horizontal" className="min-h-11">
         <FieldLabel htmlFor="active">Tampilkan di website</FieldLabel>
         <Switch id="active" checked={active} onCheckedChange={setActive} />

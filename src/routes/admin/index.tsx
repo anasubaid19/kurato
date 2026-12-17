@@ -31,7 +31,7 @@ function Admin() {
         <div className="flex flex-wrap items-center gap-1">
           <ToggleTheme />
           <Button variant="ghost" render={<a href="/" target="_blank" rel="noopener" />}>
-            Lihat situs
+            Lihat website
           </Button>
           <Button variant="ghost" onClick={signOut}>
             Keluar

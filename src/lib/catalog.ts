@@ -67,9 +67,9 @@ export function catalog(db: Database) {
       const clean = cleanName(name)
       const slug = slugify(clean)
       if (!slug || RESERVED.has(slug))
-        throw new UserError(`Nama "${clean}" tidak bisa dipakai, coba nama lain.`)
+        throw new UserError(`Nama “${clean}” tidak bisa dipakai. Coba nama lain.`)
       if (db.query('SELECT 1 FROM category WHERE slug = ?').get(slug))
-        throw new UserError(`Kategori "${clean}" sudah ada.`)
+        throw new UserError(`Kategori “${clean}” sudah ada. Pakai nama lain.`)
       const row = db
         .query<Omit<Category, 'count'>, [string, string]>(
           `INSERT INTO category (name, slug, position)
@@ -87,7 +87,9 @@ export function catalog(db: Database) {
 
     deleteCategory(id: number) {
       if (db.query('SELECT 1 FROM product WHERE category_id = ?').get(id))
-        throw new UserError('Kategori ini masih berisi produk. Hapus atau pindahkan dulu.')
+        throw new UserError(
+          'Kategori ini masih berisi barang. Hapus atau pindahkan dulu barangnya.',
+        )
       db.run('DELETE FROM category WHERE id = ?', [id])
     },
 

@@ -147,7 +147,9 @@ export function CategoryList({ categories }: { categories: CategoryWithProducts[
                   <HugeiconsIcon icon={Edit02Icon} />
                 </Button>
                 <ConfirmDelete
-                  title={`Hapus kategori "${category.name}"?`}
+                  title={`Hapus kategori “${category.name}”?`}
+                  description="Kategori yang dihapus tidak bisa dikembalikan. Hanya kategori kosong yang bisa dihapus."
+                  action="Hapus kategori"
                   label={`Hapus ${category.name}`}
                   disabled={pending}
                   onConfirm={() => act(category.id, () => removeCategory({ data: category.id }))}

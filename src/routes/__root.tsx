@@ -7,6 +7,7 @@ import {
   useRouterState,
 } from '@tanstack/react-router'
 import { ThemeProvider } from 'next-themes'
+import { AuroraVeil } from '@/components/aurora-veil'
 import { ToggleTheme } from '@/components/toggle-theme'
 import appCss from '../styles.css?url'
 
@@ -45,7 +46,8 @@ function Root() {
           {isAdmin ? (
             <Outlet />
           ) : (
-            <div className="flex min-h-dvh flex-col pt-4">
+            <div className="isolate flex min-h-dvh flex-col pt-4 [--muted-foreground:oklch(0.42_0_0)] dark:[--muted-foreground:oklch(0.8_0_0)]">
+              <AuroraVeil />
               <header className="sticky top-4 z-40 mx-auto flex h-14 w-[92svw] items-center justify-between rounded-full border bg-background/95 pr-3 pl-2 shadow-sm backdrop-blur-sm [corner-shape:squircle] supports-backdrop-filter:bg-background/50 md:max-w-2xl">
                 <Link
                   to="/"
