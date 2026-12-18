@@ -99,7 +99,8 @@ async function mapLimited<T, R>(items: T[], work: (item: T) => Promise<R>): Prom
   return results
 }
 
-export type BulkResult = { added: number; skipped: number; failed: string[] }
+/** `invalid`: bukan link Shopee/Tokopedia. `failed`: link benar tapi nama tidak bisa diambil. */
+export type BulkResult = { added: number; skipped: number; invalid: string[]; failed: string[] }
 
 /** Tambah banyak barang dari teks berisi link (satu per baris atau dipisah spasi). */
 export async function bulkAddHandler(
@@ -115,7 +116,7 @@ export async function bulkAddHandler(
   const known = new Set(c.listAllProducts().map((p) => p.url))
   const fresh = urls.filter((url) => marketplaceOf(url) && !known.has(url))
   const invalid = urls.filter((url) => !marketplaceOf(url))
-  const failed = [...invalid]
+  const failed: string[] = []
 
   const outcomes = await mapLimited(fresh, async (url) => {
     const scraped = await scrape(url)
@@ -134,6 +135,7 @@ export async function bulkAddHandler(
   return {
     added: outcomes.filter((o) => o.ok).length,
     skipped: urls.length - fresh.length - invalid.length,
+    invalid,
     failed,
   }
 }

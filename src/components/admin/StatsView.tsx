@@ -8,11 +8,23 @@ const when = new Intl.DateTimeFormat('id-ID', {
   timeZone: 'Asia/Jakarta',
 })
 
-function Tile({ title, value, hint }: { title: string; value: number; hint?: string }) {
+function Tile({
+  title,
+  value,
+  hint,
+  primary,
+}: {
+  title: string
+  value: number
+  hint?: string
+  primary?: boolean
+}) {
   return (
-    <div className="rounded-3xl border bg-card p-4 shadow-xs">
+    <div className={`rounded-3xl border bg-card p-4 shadow-xs ${primary ? 'col-span-2 py-6' : ''}`}>
       <dt className="text-caption text-muted-foreground">{title}</dt>
-      <dd className="mt-1 text-title tabular-nums">{number.format(value)}</dd>
+      <dd className={`mt-1 tabular-nums ${primary ? 'text-display' : 'text-title'}`}>
+        {number.format(value)}
+      </dd>
       {hint && <p className="mt-1 text-caption text-muted-foreground">{hint}</p>}
     </div>
   )
@@ -59,15 +71,18 @@ export function StatsView({ stats }: { stats: Stats }) {
   return (
     <div className="grid gap-4">
       <dl className="grid grid-cols-2 gap-3">
-        <Tile title="Klik 7 hari" value={totals.clicks7} />
+        <Tile primary title="Klik 7 hari" value={totals.clicks7} />
         <Tile title="Klik 30 hari" value={totals.clicks30} />
-        <Tile title="Total klik" value={totals.clicks} hint="Termasuk sebelum ada grafik" />
         <Tile
-          title="Barang"
-          value={totals.products}
-          hint={`${totals.categories} kategori, ${totals.hidden} disembunyikan`}
+          title="Total klik"
+          value={totals.clicks}
+          hint="Sejak awal, termasuk klik lama tanpa tanggal"
         />
       </dl>
+      <p className="text-sm text-muted-foreground tabular-nums">
+        {number.format(totals.products)} barang di {number.format(totals.categories)} kategori
+        {totals.hidden > 0 && `, ${number.format(totals.hidden)} disembunyikan`}.
+      </p>
 
       <section aria-labelledby="chart-title" className={section}>
         <h2 id="chart-title" className="text-label">

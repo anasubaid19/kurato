@@ -16,6 +16,7 @@ import type { Category, Product } from '@/lib/catalog'
 import { iconFor } from '@/lib/category-icons'
 import { ConfirmDelete } from './ConfirmDelete'
 import { IconPicker } from './IconPicker'
+import { LiveStatus } from './LiveStatus'
 import { ProductList } from './ProductList'
 import { useAction } from './useAction'
 import { DRAG_STYLE, useDragReorder } from './useDragReorder'
@@ -98,11 +99,7 @@ export function CategoryList({ categories }: { categories: CategoryWithProducts[
           <Button variant="outline" onClick={check} disabled={pending}>
             {pending && actingOn === null ? 'Memeriksa…' : 'Cek semua link'}
           </Button>
-          {checkNote && (
-            <p role="status" className="text-sm text-muted-foreground">
-              {checkNote}
-            </p>
-          )}
+          <LiveStatus message={checkNote} className="text-sm text-muted-foreground" />
         </div>
       )}
       {!errorInCard && errorMessage}

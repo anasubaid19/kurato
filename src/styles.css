@@ -228,6 +228,8 @@
   }
   html {
     @apply font-sans;
+    /* Header publik sticky (bawah 72px): fokus dan anchor tidak boleh tertutup. */
+    scroll-padding-top: 6rem;
     scrollbar-width: thin;
     scrollbar-color: gray transparent;
   }

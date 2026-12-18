@@ -1,6 +1,6 @@
 import { ArrowDown01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { CATEGORY_ICONS, type CategoryIconKey, iconFor } from '@/lib/category-icons'
 
 type Props = { name: string; value: string | null; onChange: (key: CategoryIconKey) => void }
@@ -13,6 +13,7 @@ const entries = Object.entries(CATEGORY_ICONS) as [
 /** Pilih ikon kategori. Ringkas: tombol menampilkan ikon terpilih, daftar terbuka saat diklik. */
 export function IconPicker({ name, value, onChange }: Props) {
   const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
   const label =
     value && value in CATEGORY_ICONS ? CATEGORY_ICONS[value as CategoryIconKey].label : 'Belanja'
   const panelId = `${name}-panel`
@@ -20,6 +21,7 @@ export function IconPicker({ name, value, onChange }: Props) {
   return (
     <div className="grid min-w-0 gap-2">
       <button
+        ref={trigger}
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
@@ -55,6 +57,8 @@ export function IconPicker({ name, value, onChange }: Props) {
                   onChange={() => {
                     onChange(key)
                     setOpen(false)
+                    // Radio yang fokus ikut hilang saat panel menutup; kembalikan fokus ke pemicu.
+                    trigger.current?.focus()
                   }}
                   className="sr-only"
                 />

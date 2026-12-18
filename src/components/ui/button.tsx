@@ -15,7 +15,7 @@ const buttonVariants = cva(
     variants: {
       size: {
         default: "h-9 px-[calc(var(--spacing)_*_3_-_1px)] sm:h-8",
-        icon: "size-9 sm:size-8",
+        icon: "size-11 sm:size-8",
         "icon-lg": "size-10 sm:size-9",
         "icon-sm": "size-8 sm:size-7",
         "icon-xl":

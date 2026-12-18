@@ -5,10 +5,20 @@ import { Button } from '@/components/ui/button'
 
 type Props = { title: string }
 
+const COPIED = 'Link tersalin'
+// Ikon bergantian: scale 0.25 ke 1, opacity, blur 4px ke 0. Reduced motion: hanya opacity.
+const swap = (visible: boolean) =>
+  `col-start-1 row-start-1 size-full transition-[opacity,scale,filter] duration-300 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-opacity ${
+    visible
+      ? 'scale-100 opacity-100 blur-0'
+      : 'scale-[0.25] opacity-0 blur-[4px] motion-reduce:scale-100 motion-reduce:blur-0'
+  }`
+
 /** Bagikan halaman ini lewat menu share bawaan perangkat, atau salin link kalau tidak ada. */
 export function ShareButton({ title }: Props) {
   const [message, setMessage] = useState('')
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const copied = message === COPIED
   useEffect(() => () => clearTimeout(timer.current), [])
 
   const say = (text: string) => {
@@ -30,7 +40,7 @@ export function ShareButton({ title }: Props) {
     }
     try {
       await navigator.clipboard.writeText(url)
-      say('Link tersalin')
+      say(COPIED)
     } catch {
       say('Tidak bisa menyalin. Salin dari address bar, ya.')
     }
@@ -38,12 +48,11 @@ export function ShareButton({ title }: Props) {
 
   return (
     <div className="flex items-center gap-3">
-      <Button variant="outline" onClick={share}>
-        <HugeiconsIcon
-          icon={message === 'Link tersalin' ? Tick02Icon : Share08Icon}
-          strokeWidth={2}
-          aria-hidden
-        />
+      <Button variant="outline" className="h-11 sm:h-9" onClick={share}>
+        <span aria-hidden className="relative grid size-4.5 place-items-center sm:size-4">
+          <HugeiconsIcon icon={Share08Icon} strokeWidth={2} className={swap(!copied)} />
+          <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className={swap(copied)} />
+        </span>
         Bagikan
       </Button>
       <p role="status" className="text-caption text-muted-foreground">

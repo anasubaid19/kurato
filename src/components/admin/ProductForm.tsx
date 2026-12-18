@@ -7,6 +7,7 @@ import { Switch } from '@/components/ui/switch'
 import { fetchFromLink, saveProduct } from '@/lib/admin.functions'
 import type { Category, Product } from '@/lib/catalog'
 import { extractUrl } from '@/lib/link'
+import { LiveStatus } from './LiveStatus'
 import { PhotoField } from './PhotoField'
 import { useAction } from './useAction'
 
@@ -90,11 +91,7 @@ export function ProductForm({ categories, categoryId, product, onDone }: Props) 
         <Button type="button" variant="outline" onClick={fill} disabled={!url || fetching}>
           {fetching ? 'Mengambil…' : 'Ambil dari link'}
         </Button>
-        {notice && (
-          <p role="status" className="text-sm text-muted-foreground">
-            {notice}
-          </p>
-        )}
+        <LiveStatus message={notice} className="text-sm text-muted-foreground" />
       </Field>
       <Field className="gap-2">
         <FieldLabel htmlFor="name">Nama barang</FieldLabel>

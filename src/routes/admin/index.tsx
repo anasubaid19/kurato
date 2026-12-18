@@ -26,10 +26,10 @@ function Admin() {
 
   return (
     <main className="mx-auto max-w-xl px-4 py-6">
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-title">kurato</h1>
-        <div className="flex flex-wrap items-center gap-1">
-          <ToggleTheme />
+      <header className="mb-6 flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap">
+        <h1 className="mr-auto text-title">kurato</h1>
+        <ToggleTheme />
+        <nav aria-label="Menu admin" className="flex basis-full items-center gap-1 sm:basis-auto">
           <Button variant="ghost" render={<Link to="/admin/statistik" />}>
             Statistik
           </Button>
@@ -39,7 +39,7 @@ function Admin() {
           <Button variant="ghost" onClick={signOut}>
             Keluar
           </Button>
-        </div>
+        </nav>
       </header>
       <CategoryList categories={categories} />
     </main>

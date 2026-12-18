@@ -44,7 +44,7 @@ export function ProductList({ categories, categoryId, products }: Props) {
             {...dragProps(product.id)}
             className={`flex flex-wrap items-center gap-1 rounded-2xl bg-muted/50 py-1 pr-1 pl-3 sm:flex-nowrap ${DRAG_STYLE}`}
           >
-            <span className="min-w-0 basis-full break-words py-2 text-sm sm:flex-1 sm:basis-0">
+            <span className="min-w-0 basis-full break-words py-2 pr-2 text-sm sm:flex-1 sm:basis-0">
               {product.name}
               {!product.active && <span className="text-muted-foreground"> · disembunyikan</span>}
               <span className="mt-0.5 block text-caption text-muted-foreground tabular-nums">
@@ -107,7 +107,7 @@ export function ProductList({ categories, categoryId, products }: Props) {
       )}
       {editing === 'bulk' && <BulkAdd categoryId={categoryId} onDone={close} />}
       {(editing === null || typeof editing === 'number') && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Button variant="outline" onClick={() => setEditing('new')}>
             <HugeiconsIcon icon={PlusSignIcon} />
             Tambah barang
