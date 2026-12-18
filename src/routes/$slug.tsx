@@ -2,15 +2,34 @@ import { ArrowLeft01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ProductRow } from '@/components/product/ProductRow'
+import { ShareButton } from '@/components/product/ShareButton'
 import { Button } from '@/components/ui/button'
 import { iconFor } from '@/lib/category-icons'
 import { getCategoryPage } from '@/lib/public.functions'
 
 export const Route = createFileRoute('/$slug')({
   loader: ({ params }) => getCategoryPage({ data: params.slug }),
-  head: ({ loaderData }) => ({
-    meta: loaderData ? [{ title: `${loaderData.category.name} | kurato` }] : [],
-  }),
+  head: ({ loaderData }) => {
+    if (!loaderData) return {}
+    const { category, cover, origin } = loaderData
+    const title = `${category.name} | kurato`
+    const description = `${category.count} barang pilihan kategori ${category.name} dari Shopee dan Tokopedia.`
+    return {
+      meta: [
+        { title },
+        { name: 'description', content: description },
+        { property: 'og:title', content: title },
+        { property: 'og:description', content: description },
+        ...(origin ? [{ property: 'og:url', content: `${origin}/${category.slug}` }] : []),
+        ...(origin && cover
+          ? [
+              { property: 'og:image', content: `${origin}/img/${cover}` },
+              { name: 'twitter:card', content: 'summary_large_image' },
+            ]
+          : []),
+      ],
+    }
+  },
   component: CategoryPage,
 })
 
@@ -33,6 +52,9 @@ function CategoryPage() {
             />
           </span>
           <h1 className="min-w-0 text-display break-words">{category.name}</h1>
+        </div>
+        <div className="mt-4">
+          <ShareButton title={`${category.name} | kurato`} />
         </div>
         <p className="mt-3 hidden text-lead text-pretty text-muted-foreground [@media(hover:none)]:block">
           Tap untuk buka link, tahan untuk lihat foto.

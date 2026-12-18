@@ -1,11 +1,16 @@
 import { createServerFn } from '@tanstack/react-start'
 import {
+  type BulkResult,
+  bulkAddHandler,
+  type CheckResult,
+  checkLinksHandler,
   type Deps,
   removeCategoryHandler,
   removeProductHandler,
   reorderHandler,
   saveCategoryHandler,
   saveProductHandler,
+  setOrderHandler,
 } from './admin.handlers'
 import { getSession, requireAdmin } from './auth'
 import { catalog, UserError } from './catalog'
@@ -37,6 +42,11 @@ export const getAdminData = createServerFn({ method: 'GET' }).handler(async () =
   }))
 })
 
+export const getStats = createServerFn({ method: 'GET' }).handler(async () => {
+  if (!(await getSession())) return null
+  return catalog(getDb()).stats()
+})
+
 export const saveProduct = createServerFn({ method: 'POST' })
   .validator((data: unknown) => {
     if (!(data instanceof FormData)) throw new Error('expected FormData')
@@ -57,8 +67,39 @@ export const saveCategory = createServerFn({ method: 'POST' })
   .handler(({ data }) => run((deps) => saveCategoryHandler(deps, data)))
 
 export const removeCategory = createServerFn({ method: 'POST' })
-  .validator((id: number) => Number(id))
+  .validator((data: { id: number; withProducts?: boolean }) => ({
+    id: Number(data.id),
+    withProducts: data.withProducts === true,
+  }))
   .handler(({ data }) => run((deps) => removeCategoryHandler(deps, data)))
+
+export const setOrder = createServerFn({ method: 'POST' })
+  .validator((data: { table: 'category' | 'product'; ids: number[] }) => ({
+    table: data.table,
+    ids: data.ids.map(Number),
+  }))
+  .handler(({ data }) => run((deps) => setOrderHandler(deps, data)))
+
+export const bulkAdd = createServerFn({ method: 'POST' })
+  .validator((data: { categoryId: number; text: string }) => ({
+    categoryId: Number(data.categoryId),
+    text: String(data.text),
+  }))
+  .handler(async ({ data }) => {
+    let summary: BulkResult | undefined
+    const result = await run(async (deps) => {
+      summary = await bulkAddHandler(deps, data)
+    })
+    return result.ok && summary ? { ok: true as const, summary } : result
+  })
+
+export const checkLinks = createServerFn({ method: 'POST' }).handler(async () => {
+  let summary: CheckResult | undefined
+  const result = await run(async (deps) => {
+    summary = await checkLinksHandler(deps)
+  })
+  return result.ok && summary ? { ok: true as const, summary } : result
+})
 
 export const reorder = createServerFn({ method: 'POST' })
   .validator((data: { table: 'category' | 'product'; id: number; dir: -1 | 1 }) => data)

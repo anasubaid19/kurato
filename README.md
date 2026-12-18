@@ -32,6 +32,16 @@ Coba versi production: `bun run build && bun run start`.
 | `BETTER_AUTH_URL`    | alamat situs, mis. `https://kurato.example.com` |
 | `DATA_DIR`           | folder database dan foto, default `./data`      |
 
+## Fitur admin dan pengunjung
+
+- **Hitung klik:** tombol barang di website lewat `/go/<id>` yang mencatat klik lalu mengarahkan ke Shopee/Tokopedia. Crawler pratinjau dan mesin pencari tidak dihitung. Jumlah klik tampil per barang di admin.
+- **Statistik:** halaman `/admin/statistik` berisi klik 7 dan 30 hari, grafik per hari (WIB), barang dan kategori terpopuler, dan ringkasan kesehatan link. Klik per hari baru tercatat sejak fitur ini aktif; total klik lama tidak punya tanggal.
+- **Cek semua link:** tombol di admin memeriksa tiap link. "Rusak" hanya untuk halaman 404/410; halaman yang tidak bisa dipastikan (diblokir atau kosong) ditandai tidak diketahui, bukan rusak. Pengecekan dijalankan manual, bukan otomatis.
+- **Tempel banyak link:** maksimal 20 link sekali tambah; nama dan foto diambil otomatis.
+- **Seret untuk mengurutkan** barang dan kategori (mouse). Tombol naik/turun tetap ada untuk keyboard dan layar sentuh.
+- **Hapus kategori beserta isinya**, catatan singkat dan harga (teks bebas) per barang, badge "Baru" selama 7 hari.
+- **Bagikan:** tombol bagikan di halaman kategori, tag `og:` per kategori, `sitemap.xml`, `robots.txt`, dan manifest. Semuanya memakai `BETTER_AUTH_URL` sebagai alamat situs, jadi isi dengan alamat publik yang benar.
+
 ## Deploy pakai Docker
 
 Butuh Docker dan Docker Compose di VPS. Bun tidak perlu di-install.
@@ -62,13 +72,21 @@ Database dan foto disimpan di volume `kurato-data`, jadi tetap ada saat containe
 
 **Update:** tarik kode terbaru, lalu `docker compose up -d --build`.
 
-**Backup:**
+**Backup manual (menghentikan situs sebentar):**
 
 ```sh
 docker compose stop kurato
 docker compose cp kurato:/data ./kurato-backup-$(date +%F)
 docker compose start kurato
 ```
+
+**Backup terjadwal (situs tetap jalan):** `scripts/backup.sh` menyalin database secara konsisten dan foto ke satu file `.tar.gz` di `~/kurato-backups` (ubah dengan `BACKUP_DIR`, jumlah arsip yang disimpan dengan `KEEP`, default 14). Jalankan harian lewat cron (`crontab -e`):
+
+```cron
+15 3 * * * cd /path/ke/kurato && ./scripts/backup.sh >> ~/kurato-backup.log 2>&1
+```
+
+Salin folder backup ke luar VPS secara berkala, karena backup di disk yang sama tidak menolong kalau disk rusak. Untuk memulihkan: ekstrak arsip, lalu salin `kurato.db` dan `uploads/` ke volume `/data` saat container berhenti.
 
 ## Deploy ke VPS tanpa Docker
 

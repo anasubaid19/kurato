@@ -1,4 +1,4 @@
-import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router'
 import { CategoryList } from '@/components/admin/CategoryList'
 import { ToggleTheme } from '@/components/toggle-theme'
 import { Button } from '@/components/ui/button'
@@ -30,6 +30,9 @@ function Admin() {
         <h1 className="text-title">kurato</h1>
         <div className="flex flex-wrap items-center gap-1">
           <ToggleTheme />
+          <Button variant="ghost" render={<Link to="/admin/statistik" />}>
+            Statistik
+          </Button>
           <Button variant="ghost" render={<a href="/" target="_blank" rel="noopener" />}>
             Lihat website
           </Button>

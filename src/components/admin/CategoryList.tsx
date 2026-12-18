@@ -11,13 +11,14 @@ import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { Input } from '@/components/ui/input'
 import type { Result } from '@/lib/admin.functions'
-import { removeCategory, reorder, saveCategory } from '@/lib/admin.functions'
+import { checkLinks, removeCategory, reorder, saveCategory, setOrder } from '@/lib/admin.functions'
 import type { Category, Product } from '@/lib/catalog'
 import { iconFor } from '@/lib/category-icons'
 import { ConfirmDelete } from './ConfirmDelete'
 import { IconPicker } from './IconPicker'
 import { ProductList } from './ProductList'
 import { useAction } from './useAction'
+import { DRAG_STYLE, useDragReorder } from './useDragReorder'
 
 type CategoryWithProducts = Category & { products: Product[] }
 
@@ -33,6 +34,22 @@ export function CategoryList({ categories }: { categories: CategoryWithProducts[
   } | null>(null)
   // Kategori asal aksi terakhir, supaya error tampil di kartunya. null = form tambah.
   const [actingOn, setActingOn] = useState<number | null>(null)
+  const [checkNote, setCheckNote] = useState('')
+  const dragProps = useDragReorder(
+    categories.map((c) => c.id),
+    (ids) => act(null, () => setOrder({ data: { table: 'category', ids } })),
+  )
+
+  async function check() {
+    setCheckNote('')
+    await act(null, async () => {
+      const result = await checkLinks()
+      if (!result.ok || !('summary' in result)) return result
+      const { active, broken, unknown } = result.summary
+      setCheckNote(`${active} link aktif, ${broken} rusak, ${unknown} tidak bisa dipastikan.`)
+      return { ok: true as const }
+    })
+  }
 
   function act(id: number | null, action: () => Promise<Result>): Promise<boolean> {
     setActingOn(id)
@@ -76,6 +93,18 @@ export function CategoryList({ categories }: { categories: CategoryWithProducts[
         </div>
         <IconPicker name="new-category-icon" value={icon} onChange={setIcon} />
       </form>
+      {categories.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="outline" onClick={check} disabled={pending}>
+            {pending && actingOn === null ? 'Memeriksa…' : 'Cek semua link'}
+          </Button>
+          {checkNote && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {checkNote}
+            </p>
+          )}
+        </div>
+      )}
       {!errorInCard && errorMessage}
       {categories.length === 0 && (
         <Empty className="border">
@@ -113,7 +142,10 @@ export function CategoryList({ categories }: { categories: CategoryWithProducts[
               />
             </form>
           ) : (
-            <div className="flex flex-wrap items-center gap-1 sm:flex-nowrap">
+            <div
+              {...dragProps(category.id)}
+              className={`flex flex-wrap items-center gap-1 rounded-2xl sm:flex-nowrap ${DRAG_STYLE}`}
+            >
               <button
                 type="button"
                 aria-expanded={open === category.id}
@@ -176,11 +208,19 @@ export function CategoryList({ categories }: { categories: CategoryWithProducts[
                 </Button>
                 <ConfirmDelete
                   title={`Hapus kategori “${category.name}”?`}
-                  description="Kategori yang dihapus tidak bisa dikembalikan. Hanya kategori kosong yang bisa dihapus."
-                  action="Hapus kategori"
+                  description={
+                    category.products.length > 0
+                      ? `Kategori ini berisi ${category.products.length} barang. Semua barang beserta foto dan link-nya ikut terhapus dan tidak bisa dikembalikan.`
+                      : 'Kategori yang dihapus tidak bisa dikembalikan.'
+                  }
+                  action={category.products.length > 0 ? 'Hapus beserta isinya' : 'Hapus kategori'}
                   label={`Hapus ${category.name}`}
                   disabled={pending}
-                  onConfirm={() => act(category.id, () => removeCategory({ data: category.id }))}
+                  onConfirm={() =>
+                    act(category.id, () =>
+                      removeCategory({ data: { id: category.id, withProducts: true } }),
+                    )
+                  }
                 />
               </div>
             </div>

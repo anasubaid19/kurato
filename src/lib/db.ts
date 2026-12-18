@@ -20,16 +20,38 @@ CREATE TABLE IF NOT EXISTS product (
   position INTEGER NOT NULL,
   active INTEGER NOT NULL DEFAULT 1
 );
+CREATE TABLE IF NOT EXISTS click (
+  id INTEGER PRIMARY KEY,
+  product_id INTEGER NOT NULL REFERENCES product(id) ON DELETE CASCADE,
+  at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS click_at ON click(at);
+CREATE INDEX IF NOT EXISTS click_product ON click(product_id);
 `
+
+/** Kolom yang ditambahkan setelah rilis pertama. Aman dijalankan berulang. */
+const MIGRATIONS = [
+  ['category', 'icon', 'TEXT'],
+  ['product', 'clicks', 'INTEGER NOT NULL DEFAULT 0'],
+  ['product', 'created_at', 'INTEGER NOT NULL DEFAULT 0'],
+  ['product', 'note', 'TEXT'],
+  ['product', 'price', 'TEXT'],
+  ['product', 'link_status', 'TEXT'],
+  ['product', 'checked_at', 'INTEGER'],
+] as const
+
+function addColumn(db: Database, table: string, column: string, type: string) {
+  const columns = db.query<{ name: string }, []>(`PRAGMA table_info(${table})`).all()
+  if (!columns.some((c) => c.name === column))
+    db.run(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`)
+}
 
 export function openDb(path: string): Database {
   const db = new Database(path, { create: true })
   db.run('PRAGMA journal_mode=WAL')
   db.run('PRAGMA foreign_keys=ON')
   db.run(SCHEMA)
-  const columns = db.query<{ name: string }, []>('PRAGMA table_info(category)').all()
-  if (!columns.some((column) => column.name === 'icon'))
-    db.run('ALTER TABLE category ADD COLUMN icon TEXT')
+  for (const [table, column, type] of MIGRATIONS) addColumn(db, table, column, type)
   return db
 }
 

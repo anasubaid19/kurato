@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { scrapeProduct } from './scrape'
+import { checkLink, scrapeProduct } from './scrape'
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1])
 const html = (image: string) =>
@@ -98,4 +98,18 @@ test('strips the Promo prefix and Tokopedia suffix from the title', async () => 
       new Response('<meta property="og:title" content="Promo Panci Besar di Toko | Tokopedia"/>'),
   })
   expect((await scrapeProduct(page, fetcher)).title).toBe('Panci Besar di Toko')
+})
+
+test('checkLink reports ok, broken and unknown', async () => {
+  const page = 'https://www.tokopedia.com/toko/barang'
+  const withTitle = fake({
+    [page]: () => new Response('<meta property="og:title" content="Panci"/>'),
+  })
+  expect(await checkLink(page, withTitle.fetcher)).toBe('ok')
+  const gone = fake({ [page]: () => new Response('nope', { status: 404 }) })
+  expect(await checkLink(page, gone.fetcher)).toBe('broken')
+  const empty = fake({ [page]: () => new Response('<html></html>') })
+  expect(await checkLink(page, empty.fetcher)).toBe('unknown')
+  const offsite = fake({})
+  expect(await checkLink('https://evil.com/x', offsite.fetcher)).toBe('unknown')
 })

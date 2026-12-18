@@ -3,13 +3,15 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { useEffect, useRef, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from '@/components/ui/item'
-import type { Product } from '@/lib/catalog'
-import { marketplaceOf } from '@/lib/link'
+import type { PublicProduct } from '@/lib/public.functions'
 import { PreviewCard } from './PreviewCard'
 import { type GestureEvent, type GestureState, gesture, HOLD_MS } from './preview-gesture'
 
 const CARD = { width: 232, height: 276, gap: 20, edge: 12 }
 const LABEL = { shopee: 'Shopee', tokopedia: 'Tokopedia' }
+const NEW_DAYS = 7
+const isNew = (createdAt: number) =>
+  createdAt > 0 && Date.now() / 1000 - createdAt < NEW_DAYS * 24 * 60 * 60
 
 type Point = { x: number; y: number }
 
@@ -25,7 +27,7 @@ function place({ x, y }: Point): Point {
   }
 }
 
-export function ProductRow({ product, index }: { product: Product; index: number }) {
+export function ProductRow({ product, index }: { product: PublicProduct; index: number }) {
   const [at, setAt] = useState<Point | null>(null)
   const [broken, setBroken] = useState(false)
   const state = useRef<GestureState>('idle')
@@ -51,7 +53,7 @@ export function ProductRow({ product, index }: { product: Product; index: number
     if (state.current !== 'pressing') clearTimeout(timer.current)
     if (state.current !== 'previewing') setAt(null)
   }
-  const marketplace = marketplaceOf(product.url)
+  const { marketplace } = product
 
   return (
     <li>
@@ -59,7 +61,7 @@ export function ProductRow({ product, index }: { product: Product; index: number
         variant="outline"
         render={
           <a
-            href={product.url}
+            href={`/go/${product.id}`}
             target="_blank"
             rel="sponsored noopener"
             draggable={false}
@@ -122,7 +124,20 @@ export function ProductRow({ product, index }: { product: Product; index: number
           <ItemTitle className="line-clamp-none w-auto text-label break-words">
             {product.name}
           </ItemTitle>
-          {marketplace && <Badge variant="secondary">{LABEL[marketplace]}</Badge>}
+          {product.note && (
+            <p className="text-caption text-pretty break-words text-muted-foreground">
+              {product.note}
+            </p>
+          )}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {isNew(product.createdAt) && <Badge>Baru</Badge>}
+            {marketplace && <Badge variant="secondary">{LABEL[marketplace]}</Badge>}
+            {product.price && (
+              <span className="text-caption tabular-nums text-muted-foreground">
+                {product.price}
+              </span>
+            )}
+          </div>
         </ItemContent>
         <ItemActions>
           <HugeiconsIcon

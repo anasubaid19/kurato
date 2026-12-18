@@ -22,6 +22,8 @@ export function ProductForm({ categories, categoryId, product, onDone }: Props) 
   const [url, setUrl] = useState(product?.url ?? '')
   const [name, setName] = useState(product?.name ?? '')
   const [category, setCategory] = useState(categoryId)
+  const [note, setNote] = useState(product?.note ?? '')
+  const [price, setPrice] = useState(product?.price ?? '')
   const [active, setActive] = useState(product?.active ?? true)
   const [photo, setPhoto] = useState<File | null>(null)
   const [removePhoto, setRemovePhoto] = useState(false)
@@ -67,6 +69,8 @@ export function ProductForm({ categories, categoryId, product, onDone }: Props) 
     form.set('name', name)
     form.set('url', extractUrl(url) ?? url.trim())
     form.set('active', String(active))
+    form.set('note', note)
+    form.set('price', price)
     if (photo) form.set('photo', photo)
     if (removePhoto) form.set('removePhoto', 'true')
     if (await run(() => saveProduct({ data: form }))) onDone()
@@ -110,6 +114,26 @@ export function ProductForm({ categories, categoryId, product, onDone }: Props) 
             </NativeSelectOption>
           ))}
         </NativeSelect>
+      </Field>
+      <Field className="gap-2">
+        <FieldLabel htmlFor="price">Harga (opsional)</FieldLabel>
+        <Input
+          id="price"
+          value={price}
+          onChange={(e) => setPrice(e.target.value)}
+          maxLength={40}
+          placeholder="mis. Rp50.000 atau Rp50rb–80rb"
+        />
+      </Field>
+      <Field className="gap-2">
+        <FieldLabel htmlFor="note">Catatan singkat (opsional)</FieldLabel>
+        <Input
+          id="note"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          maxLength={200}
+          placeholder="mis. Sudah saya pakai 2 tahun, awet"
+        />
       </Field>
       <PhotoField
         preview={preview}

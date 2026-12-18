@@ -1,6 +1,8 @@
 import type { Database } from 'bun:sqlite'
-import { catalog, type ProductInput } from './catalog'
+import { catalog, type ProductInput, UserError } from './catalog'
 import { deleteImage, saveImage } from './images'
+import { extractUrl, marketplaceOf } from './link'
+import { checkLink, scrapeProduct } from './scrape'
 
 export type Deps = { db: Database; requireAdmin: () => Promise<void> }
 
@@ -20,6 +22,8 @@ export async function saveProductHandler(deps: Deps, form: FormData): Promise<vo
     name: String(form.get('name') ?? ''),
     url: String(form.get('url') ?? ''),
     active: form.get('active') === 'true',
+    note: String(form.get('note') ?? ''),
+    price: String(form.get('price') ?? ''),
     image: uploaded ?? (form.get('removePhoto') === 'true' ? null : old),
   }
   try {
@@ -50,9 +54,22 @@ export async function saveCategoryHandler(
   else c.createCategory(name, icon)
 }
 
-export async function removeCategoryHandler(deps: Deps, id: number): Promise<void> {
+export async function removeCategoryHandler(
+  deps: Deps,
+  { id, withProducts }: { id: number; withProducts: boolean },
+): Promise<void> {
   await deps.requireAdmin()
-  catalog(deps.db).deleteCategory(id)
+  const images = catalog(deps.db).deleteCategory(id, { withProducts })
+  await Promise.all(images.map(deleteImage))
+}
+
+export async function setOrderHandler(
+  deps: Deps,
+  { table, ids }: { table: 'category' | 'product'; ids: number[] },
+): Promise<void> {
+  await deps.requireAdmin()
+  if (table !== 'category' && table !== 'product') throw new Error('invalid table')
+  catalog(deps.db).setOrder(table, ids)
 }
 
 export async function reorderHandler(
@@ -62,4 +79,82 @@ export async function reorderHandler(
   await deps.requireAdmin()
   if (table !== 'category' && table !== 'product') throw new Error('invalid table')
   catalog(deps.db).move(table, id, dir === -1 ? -1 : 1)
+}
+
+const BULK_LIMIT = 20
+const CONCURRENCY = 4
+
+/** Jalankan `work` untuk tiap item dengan paling banyak CONCURRENCY berjalan bersamaan. */
+async function mapLimited<T, R>(items: T[], work: (item: T) => Promise<R>): Promise<R[]> {
+  const results: R[] = new Array(items.length)
+  let next = 0
+  await Promise.all(
+    Array.from({ length: Math.min(CONCURRENCY, items.length) }, async () => {
+      while (next < items.length) {
+        const i = next++
+        results[i] = await work(items[i] as T)
+      }
+    }),
+  )
+  return results
+}
+
+export type BulkResult = { added: number; skipped: number; failed: string[] }
+
+/** Tambah banyak barang dari teks berisi link (satu per baris atau dipisah spasi). */
+export async function bulkAddHandler(
+  deps: Deps,
+  { categoryId, text }: { categoryId: number; text: string },
+  scrape: typeof scrapeProduct = scrapeProduct,
+): Promise<BulkResult> {
+  await deps.requireAdmin()
+  const urls = [...new Set((text.match(/https:\/\/[^\s]+/g) ?? []).map((u) => extractUrl(u) ?? u))]
+  if (urls.length === 0) throw new UserError('Tidak ada link yang ditemukan.')
+  if (urls.length > BULK_LIMIT) throw new UserError(`Maksimal ${BULK_LIMIT} link sekali tambah.`)
+  const c = catalog(deps.db)
+  const known = new Set(c.listAllProducts().map((p) => p.url))
+  const fresh = urls.filter((url) => marketplaceOf(url) && !known.has(url))
+  const invalid = urls.filter((url) => !marketplaceOf(url))
+  const failed = [...invalid]
+
+  const outcomes = await mapLimited(fresh, async (url) => {
+    const scraped = await scrape(url)
+    if (!scraped.title) return { url, ok: false as const }
+    const image = scraped.image ? await saveImage(scraped.image).catch(() => null) : null
+    try {
+      c.createProduct({ categoryId, name: scraped.title, url, image, active: true })
+      return { url, ok: true as const }
+    } catch (error) {
+      if (image) await deleteImage(image)
+      if (error instanceof UserError) return { url, ok: false as const }
+      throw error
+    }
+  })
+  for (const outcome of outcomes) if (!outcome.ok) failed.push(outcome.url)
+  return {
+    added: outcomes.filter((o) => o.ok).length,
+    skipped: urls.length - fresh.length - invalid.length,
+    failed,
+  }
+}
+
+export type CheckResult = { active: number; broken: number; unknown: number }
+
+/** Cek semua link barang dan simpan statusnya. */
+export async function checkLinksHandler(
+  deps: Deps,
+  check: typeof checkLink = checkLink,
+): Promise<CheckResult> {
+  await deps.requireAdmin()
+  const c = catalog(deps.db)
+  const statuses = await mapLimited(c.listAllProducts(), async ({ id, url }) => {
+    const status = await check(url)
+    c.setLinkStatus(id, status)
+    return status
+  })
+  return {
+    active: statuses.filter((s) => s === 'ok').length,
+    broken: statuses.filter((s) => s === 'broken').length,
+    unknown: statuses.filter((s) => s === 'unknown').length,
+  }
 }

@@ -10,6 +10,7 @@ export type Category = {
   position: number
   count: number
 }
+export type LinkStatus = 'ok' | 'broken' | 'unknown'
 export type Product = {
   id: number
   categoryId: number
@@ -18,13 +19,57 @@ export type Product = {
   image: string | null
   position: number
   active: boolean
+  note: string | null
+  price: string | null
+  clicks: number
+  /** Waktu barang ditambahkan (detik unix). 0 untuk data lama. */
+  createdAt: number
+  linkStatus: LinkStatus | null
+  checkedAt: number | null
 }
-export type ProductInput = Omit<Product, 'id' | 'position'>
+export type ProductInput = Pick<Product, 'categoryId' | 'name' | 'url' | 'image' | 'active'> &
+  Partial<Pick<Product, 'note' | 'price'>>
+
+/** Zona waktu statistik: WIB (UTC+7). Hari baru dihitung dari tengah malam WIB. */
+const STATS_OFFSET = 7 * 60 * 60
+const DAY = 24 * 60 * 60
+const STATS_DAYS = 30
+
+export type Stats = {
+  totals: {
+    categories: number
+    products: number
+    hidden: number
+    clicks: number
+    clicks7: number
+    clicks30: number
+  }
+  daily: { date: string; clicks: number }[]
+  topProducts: {
+    id: number
+    name: string
+    category: string
+    clicks30: number
+    clicksTotal: number
+  }[]
+  topCategories: { id: number; name: string; clicks30: number }[]
+  links: {
+    ok: number
+    broken: number
+    unknown: number
+    unchecked: number
+    lastCheckedAt: number | null
+    brokenList: { id: number; name: string; category: string }[]
+  }
+}
+
+const MAX_NOTE = 200
+const MAX_PRICE = 40
 
 /** Error dengan pesan yang aman ditampilkan ke admin. */
 export class UserError extends Error {}
 
-const RESERVED = new Set(['admin', 'api', 'img'])
+const RESERVED = new Set(['admin', 'api', 'img', 'go'])
 
 const slugify = (name: string) =>
   name
@@ -37,6 +82,13 @@ const slugify = (name: string) =>
 function cleanName(name: string) {
   const clean = name.trim()
   if (!clean) throw new UserError('Nama wajib diisi.')
+  return clean
+}
+
+function cleanOptional(value: string | null | undefined, max: number, label: string) {
+  const clean = value?.trim()
+  if (!clean) return null
+  if (clean.length > max) throw new UserError(`${label} maksimal ${max} karakter.`)
   return clean
 }
 
@@ -58,8 +110,19 @@ export function catalog(db: Database) {
     if (!marketplaceOf(input.url)) throw new UserError('Link harus dari Shopee atau Tokopedia.')
     if (!db.query('SELECT 1 FROM category WHERE id = ?').get(input.categoryId))
       throw new UserError('Kategori tidak ditemukan.')
-    return [input.categoryId, cleanName(input.name), input.url, input.image, +input.active] as const
+    return [
+      input.categoryId,
+      cleanName(input.name),
+      input.url,
+      input.image,
+      +input.active,
+      cleanOptional(input.note, MAX_NOTE, 'Catatan'),
+      cleanOptional(input.price, MAX_PRICE, 'Harga'),
+    ] as const
   }
+
+  const PRODUCT_COLUMNS = `id, category_id AS categoryId, name, url, image, position, active, note, price,
+    clicks, created_at AS createdAt, link_status AS linkStatus, checked_at AS checkedAt`
 
   return {
     listCategories: ({ publicOnly }: { publicOnly: boolean }) =>
@@ -71,7 +134,7 @@ export function catalog(db: Database) {
     listProducts: (categoryId: number, { publicOnly }: { publicOnly: boolean }): Product[] =>
       db
         .query<ProductRow, [number]>(
-          `SELECT id, category_id AS categoryId, name, url, image, position, active FROM product
+          `SELECT ${PRODUCT_COLUMNS} FROM product
            WHERE category_id = ? ${publicOnly ? 'AND active = 1' : ''} ORDER BY position, id`,
         )
         .all(categoryId)
@@ -104,34 +167,189 @@ export function catalog(db: Database) {
       ])
     },
 
-    deleteCategory(id: number) {
-      if (db.query('SELECT 1 FROM product WHERE category_id = ?').get(id))
+    /** Hapus kategori. Kalau masih berisi barang, wajib `withProducts`. Mengembalikan foto yang ikut terhapus. */
+    deleteCategory(id: number, { withProducts = false } = {}): string[] {
+      const images = db
+        .query<{ image: string | null }, [number]>(
+          'SELECT image FROM product WHERE category_id = ?',
+        )
+        .all(id)
+      if (images.length > 0 && !withProducts)
         throw new UserError(
           'Kategori ini masih berisi barang. Hapus atau pindahkan dulu barangnya.',
         )
-      db.run('DELETE FROM category WHERE id = ?', [id])
+      db.transaction(() => {
+        db.run('DELETE FROM product WHERE category_id = ?', [id])
+        db.run('DELETE FROM category WHERE id = ?', [id])
+      })()
+      return images.flatMap((row) => (row.image ? [row.image] : []))
     },
 
     createProduct(input: ProductInput): Product {
       const values = validate(input)
       const row = db
-        .query<{ id: number; position: number }, [number, string, string, string | null, number]>(
-          `INSERT INTO product (category_id, name, url, image, active, position)
-           VALUES (?1, ?2, ?3, ?4, ?5,
-             (SELECT COALESCE(MAX(position), 0) + 1 FROM product WHERE category_id = ?1))
-           RETURNING id, position`,
+        .query<{ id: number; position: number; createdAt: number }, (typeof values)[number][]>(
+          `INSERT INTO product (category_id, name, url, image, active, note, price, position, created_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7,
+             (SELECT COALESCE(MAX(position), 0) + 1 FROM product WHERE category_id = ?1),
+             CAST(strftime('%s', 'now') AS INTEGER))
+           RETURNING id, position, created_at AS createdAt`,
         )
         .get(...values)
       if (!row) throw new Error('insert product returned no row')
-      return { ...input, name: values[1], ...row }
+      return {
+        ...input,
+        name: values[1],
+        note: values[5],
+        price: values[6],
+        clicks: 0,
+        linkStatus: null,
+        checkedAt: null,
+        ...row,
+      }
     },
 
     updateProduct(id: number, input: ProductInput) {
+      const values = validate(input)
+      const old = db
+        .query<{ url: string }, [number]>('SELECT url FROM product WHERE id = ?')
+        .get(id)
       db.run(
-        'UPDATE product SET category_id = ?, name = ?, url = ?, image = ?, active = ? WHERE id = ?',
-        [...validate(input), id],
+        `UPDATE product SET category_id = ?, name = ?, url = ?, image = ?, active = ?, note = ?, price = ?
+         WHERE id = ?`,
+        [...values, id],
+      )
+      // Link berubah: status cek lama tidak berlaku lagi.
+      if (old && old.url !== input.url)
+        db.run('UPDATE product SET link_status = NULL, checked_at = NULL WHERE id = ?', [id])
+    },
+
+    /** Catat satu klik dan kembalikan tujuan redirect. null kalau barang tidak ada atau disembunyikan. */
+    recordClick: db.transaction((id: number, at = Math.floor(Date.now() / 1000)): string | null => {
+      const url =
+        db
+          .query<{ url: string }, [number]>(
+            'UPDATE product SET clicks = clicks + 1 WHERE id = ? AND active = 1 RETURNING url',
+          )
+          .get(id)?.url ?? null
+      if (url) db.run('INSERT INTO click (product_id, at) VALUES (?, ?)', [id, at])
+      return url
+    }),
+
+    /** Ringkasan untuk dashboard admin. Hari dihitung dalam WIB. */
+    stats(now = Math.floor(Date.now() / 1000)): Stats {
+      const today = Math.floor((now + STATS_OFFSET) / DAY) * DAY - STATS_OFFSET
+      const since30 = today - (STATS_DAYS - 1) * DAY
+      const since7 = today - 6 * DAY
+      const count = (sql: string, ...args: (string | number)[]) =>
+        db.query<{ n: number }, (string | number)[]>(sql).get(...args)?.n ?? 0
+
+      const perDay = new Map(
+        db
+          .query<{ d: string; n: number }, [number]>(
+            `SELECT date(at, 'unixepoch', '+7 hours') AS d, COUNT(*) AS n
+             FROM click WHERE at >= ? GROUP BY d`,
+          )
+          .all(since30)
+          .map((row) => [row.d, row.n]),
+      )
+      const daily = Array.from({ length: STATS_DAYS }, (_, i) => {
+        const date = new Date((since30 + i * DAY + STATS_OFFSET) * 1000).toISOString().slice(0, 10)
+        return { date, clicks: perDay.get(date) ?? 0 }
+      })
+
+      const status = (value: LinkStatus) =>
+        count('SELECT COUNT(*) AS n FROM product WHERE link_status = ?', value)
+      const unchecked = count('SELECT COUNT(*) AS n FROM product WHERE link_status IS NULL')
+
+      return {
+        totals: {
+          categories: count('SELECT COUNT(*) AS n FROM category'),
+          products: count('SELECT COUNT(*) AS n FROM product'),
+          hidden: count('SELECT COUNT(*) AS n FROM product WHERE active = 0'),
+          clicks: count('SELECT COALESCE(SUM(clicks), 0) AS n FROM product'),
+          clicks7: count('SELECT COUNT(*) AS n FROM click WHERE at >= ?', since7),
+          clicks30: count('SELECT COUNT(*) AS n FROM click WHERE at >= ?', since30),
+        },
+        daily,
+        topProducts: db
+          .query<Stats['topProducts'][number], [number]>(
+            `SELECT p.id, p.name, c.name AS category, COUNT(k.id) AS clicks30, p.clicks AS clicksTotal
+             FROM product p JOIN category c ON c.id = p.category_id
+             JOIN click k ON k.product_id = p.id AND k.at >= ?
+             GROUP BY p.id ORDER BY clicks30 DESC, p.clicks DESC, p.id LIMIT 10`,
+          )
+          .all(since30),
+        topCategories: db
+          .query<Stats['topCategories'][number], [number]>(
+            `SELECT c.id, c.name, COUNT(k.id) AS clicks30
+             FROM category c JOIN product p ON p.category_id = c.id
+             JOIN click k ON k.product_id = p.id AND k.at >= ?
+             GROUP BY c.id ORDER BY clicks30 DESC, c.id LIMIT 5`,
+          )
+          .all(since30),
+        links: {
+          ok: status('ok'),
+          broken: status('broken'),
+          unknown: status('unknown'),
+          unchecked,
+          lastCheckedAt:
+            db.query<{ at: number | null }, []>('SELECT MAX(checked_at) AS at FROM product').get()
+              ?.at ?? null,
+          brokenList: db
+            .query<Stats['links']['brokenList'][number], []>(
+              `SELECT p.id, p.name, c.name AS category FROM product p
+               JOIN category c ON c.id = p.category_id
+               WHERE p.link_status = 'broken' ORDER BY p.name`,
+            )
+            .all(),
+        },
+      }
+    },
+
+    productUrl: (id: number) =>
+      db
+        .query<{ url: string }, [number]>('SELECT url FROM product WHERE id = ? AND active = 1')
+        .get(id)?.url ?? null,
+
+    listAllProducts: () =>
+      db.query<{ id: number; url: string }, []>('SELECT id, url FROM product ORDER BY id').all(),
+
+    setLinkStatus(id: number, status: LinkStatus) {
+      db.run(
+        "UPDATE product SET link_status = ?, checked_at = CAST(strftime('%s', 'now') AS INTEGER) WHERE id = ?",
+        [status, id],
       )
     },
+
+    /** Urutkan ulang persis sesuai `ids`. Untuk barang, semua id harus satu kategori dan lengkap. */
+    setOrder: db.transaction((table: 'category' | 'product', ids: number[]) => {
+      const unique = new Set(ids)
+      if (unique.size !== ids.length || ids.length === 0) throw new Error('invalid order')
+      const marks = ids.map(() => '?').join(',')
+      if (table === 'product') {
+        const rows = db
+          .query<{ categoryId: number }, number[]>(
+            `SELECT DISTINCT category_id AS categoryId FROM product WHERE id IN (${marks})`,
+          )
+          .all(...ids)
+        const [only] = rows
+        const total = only
+          ? db
+              .query<{ n: number }, [number]>(
+                'SELECT COUNT(*) AS n FROM product WHERE category_id = ?',
+              )
+              .get(only.categoryId)?.n
+          : 0
+        if (rows.length !== 1 || total !== ids.length) throw new Error('invalid order')
+      } else {
+        const total = db.query<{ n: number }, []>('SELECT COUNT(*) AS n FROM category').get()?.n
+        if (total !== ids.length) throw new Error('invalid order')
+      }
+      ids.forEach((id, i) => {
+        db.run(`UPDATE ${table} SET position = ? WHERE id = ?`, [i + 1, id])
+      })
+    }),
 
     deleteProduct(id: number) {
       db.run('DELETE FROM product WHERE id = ?', [id])

@@ -45,17 +45,44 @@ async function readCapped(res: Response, max: number): Promise<Uint8Array | null
   return new Uint8Array(await new Blob(chunks as BlobPart[]).arrayBuffer())
 }
 
-async function fetchPage(start: string, fetcher: typeof fetch, signal: AbortSignal) {
+/** Ikuti redirect (hanya ke domain marketplace) dan kembalikan respons akhir. */
+async function followRedirects(start: string, fetcher: typeof fetch, signal: AbortSignal) {
   let url = start
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     if (!marketplaceOf(url)) return null
     const res = await fetcher(url, { redirect: 'manual', signal, headers: headersFor(url) })
     const location = res.headers.get('location')
-    if (res.status < 300 || res.status >= 400 || !location) return readCapped(res, MAX_HTML_BYTES)
+    if (res.status < 300 || res.status >= 400 || !location) return res
     await res.body?.cancel()
     url = new URL(location, url).href
   }
   return null
+}
+
+async function fetchPage(start: string, fetcher: typeof fetch, signal: AbortSignal) {
+  const res = await followRedirects(start, fetcher, signal)
+  return res ? readCapped(res, MAX_HTML_BYTES) : null
+}
+
+export type LinkHealth = 'ok' | 'broken' | 'unknown'
+
+/**
+ * Cek apakah link barang masih hidup. 'broken' hanya untuk 404/410; halaman yang dimuat tapi
+ * tanpa og:title (SPA kosong, diblokir) dianggap 'unknown' karena tidak bisa dipastikan.
+ */
+export async function checkLink(url: string, fetcher: typeof fetch = fetch): Promise<LinkHealth> {
+  try {
+    const res = await followRedirects(url, fetcher, AbortSignal.timeout(TIMEOUT_MS))
+    if (!res) return 'unknown'
+    if (res.status === 404 || res.status === 410) {
+      await res.body?.cancel()
+      return 'broken'
+    }
+    const html = await readCapped(res, MAX_HTML_BYTES)
+    return html && readTags(html).title ? 'ok' : 'unknown'
+  } catch {
+    return 'unknown'
+  }
 }
 
 function readTags(html: Uint8Array) {

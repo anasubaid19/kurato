@@ -2,22 +2,29 @@ import {
   ArrowDown01Icon,
   ArrowUp01Icon,
   Edit02Icon,
+  Link04Icon,
   PlusSignIcon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { removeProduct, reorder } from '@/lib/admin.functions'
+import { removeProduct, reorder, setOrder } from '@/lib/admin.functions'
 import type { Category, Product } from '@/lib/catalog'
+import { BulkAdd } from './BulkAdd'
 import { ConfirmDelete } from './ConfirmDelete'
 import { ProductForm } from './ProductForm'
 import { useAction } from './useAction'
+import { DRAG_STYLE, useDragReorder } from './useDragReorder'
 
 type Props = { categories: Category[]; categoryId: number; products: Product[] }
 
 export function ProductList({ categories, categoryId, products }: Props) {
   const { run, error, pending } = useAction()
-  const [editing, setEditing] = useState<number | 'new' | null>(null)
+  const [editing, setEditing] = useState<number | 'new' | 'bulk' | null>(null)
+  const dragProps = useDragReorder(
+    products.map((p) => p.id),
+    (ids) => run(() => setOrder({ data: { table: 'product', ids } })),
+  )
   const close = () => setEditing(null)
 
   return (
@@ -34,11 +41,19 @@ export function ProductList({ categories, categoryId, products }: Props) {
         ) : (
           <div
             key={product.id}
-            className="flex flex-wrap items-center gap-1 rounded-2xl bg-muted/50 py-1 pr-1 pl-3 sm:flex-nowrap"
+            {...dragProps(product.id)}
+            className={`flex flex-wrap items-center gap-1 rounded-2xl bg-muted/50 py-1 pr-1 pl-3 sm:flex-nowrap ${DRAG_STYLE}`}
           >
             <span className="min-w-0 basis-full break-words py-2 text-sm sm:flex-1 sm:basis-0">
               {product.name}
               {!product.active && <span className="text-muted-foreground"> · disembunyikan</span>}
+              <span className="mt-0.5 block text-caption text-muted-foreground tabular-nums">
+                {product.clicks} klik
+                {product.linkStatus === 'ok' && ' · link aktif'}
+                {product.linkStatus === 'broken' && (
+                  <span className="text-destructive"> · link rusak</span>
+                )}
+              </span>
             </span>
             <span aria-hidden className="flex-1 sm:hidden" />
             <Button
@@ -87,13 +102,21 @@ export function ProductList({ categories, categoryId, products }: Props) {
           {error}
         </p>
       )}
-      {editing === 'new' ? (
+      {editing === 'new' && (
         <ProductForm categories={categories} categoryId={categoryId} onDone={close} />
-      ) : (
-        <Button variant="outline" onClick={() => setEditing('new')}>
-          <HugeiconsIcon icon={PlusSignIcon} />
-          Tambah barang
-        </Button>
+      )}
+      {editing === 'bulk' && <BulkAdd categoryId={categoryId} onDone={close} />}
+      {(editing === null || typeof editing === 'number') && (
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant="outline" onClick={() => setEditing('new')}>
+            <HugeiconsIcon icon={PlusSignIcon} />
+            Tambah barang
+          </Button>
+          <Button variant="outline" onClick={() => setEditing('bulk')}>
+            <HugeiconsIcon icon={Link04Icon} />
+            Tempel banyak link
+          </Button>
+        </div>
       )}
     </div>
   )
