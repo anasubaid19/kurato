@@ -21,9 +21,12 @@ export const Route = createFileRoute('/$slug')({
         { property: 'og:title', content: title },
         { property: 'og:description', content: description },
         ...(origin ? [{ property: 'og:url', content: `${origin}/${category.slug}` }] : []),
-        ...(origin && cover
+        ...(origin
           ? [
-              { property: 'og:image', content: `${origin}/img/${cover}` },
+              {
+                property: 'og:image',
+                content: `${origin}${cover ? `/img/${cover}` : '/og-image.png'}`,
+              },
               { name: 'twitter:card', content: 'summary_large_image' },
             ]
           : []),

@@ -9,26 +9,33 @@ import {
 import { ThemeProvider } from 'next-themes'
 import { ToggleTheme } from '@/components/toggle-theme'
 import { ShaderMetal } from '@/components/ui/shader-metal'
+import { getOrigin } from '@/lib/public.functions'
 import appCss from '../styles.css?url'
 
+const DESCRIPTION = 'Barang dari Shopee dan Tokopedia yang sudah dikurasi, disusun per kategori.'
+
 export const Route = createRootRoute({
-  head: () => ({
+  loader: () => getOrigin(),
+  head: ({ loaderData: origin }) => ({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       { title: 'kurato' },
-      {
-        name: 'description',
-        content: 'Barang dari Shopee dan Tokopedia yang sudah dikurasi, disusun per kategori.',
-      },
+      { name: 'description', content: DESCRIPTION },
       { property: 'og:site_name', content: 'kurato' },
       { property: 'og:type', content: 'website' },
       { property: 'og:title', content: 'kurato' },
-      {
-        property: 'og:description',
-        content: 'Barang dari Shopee dan Tokopedia yang sudah dikurasi, disusun per kategori.',
-      },
-      { name: 'twitter:card', content: 'summary' },
+      { property: 'og:description', content: DESCRIPTION },
+      { name: 'twitter:card', content: 'summary_large_image' },
+      ...(origin
+        ? [
+            { property: 'og:url', content: `${origin}/` },
+            { property: 'og:image', content: `${origin}/og-image.png` },
+            { property: 'og:image:width', content: '1200' },
+            { property: 'og:image:height', content: '630' },
+            { property: 'og:image:alt', content: 'kurato: barang Shopee dan Tokopedia pilihan' },
+          ]
+        : []),
       { name: 'theme-color', content: '#171717' },
     ],
     links: [

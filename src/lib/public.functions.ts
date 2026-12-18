@@ -43,3 +43,6 @@ export const getCategoryPage = createServerFn({ method: 'GET' })
     const cover = products.find((p) => p.image)?.image ?? null
     return { category, products, cover, origin: siteUrl() }
   })
+
+/** Alamat situs untuk tag meta absolut (og:image dan og:url harus berupa URL penuh). */
+export const getOrigin = createServerFn({ method: 'GET' }).handler(() => siteUrl())
