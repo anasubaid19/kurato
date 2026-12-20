@@ -10,11 +10,17 @@ import { ThemeProvider } from 'next-themes'
 import { ToggleTheme } from '@/components/toggle-theme'
 import { ShaderMetal } from '@/components/ui/shader-metal'
 import { getOrigin } from '@/lib/public.functions'
+import { cleanRef } from '@/lib/ref'
 import appCss from '../styles.css?url'
 
 const DESCRIPTION = 'Barang dari Shopee dan Tokopedia yang sudah dikurasi, disusun per kategori.'
 
 export const Route = createRootRoute({
+  // ?ref=ig dibawa ke tombol barang supaya asal klik tercatat.
+  validateSearch: (search: Record<string, unknown>): { ref?: string } => {
+    const ref = cleanRef(search.ref)
+    return ref ? { ref } : {}
+  },
   loader: () => getOrigin(),
   head: ({ loaderData: origin }) => ({
     meta: [

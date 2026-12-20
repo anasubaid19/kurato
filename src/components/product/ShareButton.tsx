@@ -3,7 +3,13 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 
-type Props = { title: string }
+type Props = {
+  title: string
+  /** Alamat yang dibagikan (boleh relatif). Default: halaman ini. */
+  path?: string
+  /** Hanya ikon, untuk baris daftar. Pesan status tetap dibacakan pembaca layar. */
+  compact?: boolean
+}
 
 const COPIED = 'Link tersalin'
 // Ikon bergantian: scale 0.25 ke 1, opacity, blur 4px ke 0. Reduced motion: hanya opacity.
@@ -15,7 +21,7 @@ const swap = (visible: boolean) =>
   }`
 
 /** Bagikan halaman ini lewat menu share bawaan perangkat, atau salin link kalau tidak ada. */
-export function ShareButton({ title }: Props) {
+export function ShareButton({ title, path, compact }: Props) {
   const [message, setMessage] = useState('')
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const copied = message === COPIED
@@ -28,7 +34,7 @@ export function ShareButton({ title }: Props) {
   }
 
   async function share() {
-    const url = window.location.href
+    const url = path ? new URL(path, window.location.origin).href : window.location.href
     if (typeof navigator.share === 'function') {
       try {
         await navigator.share({ title, url })
@@ -46,13 +52,35 @@ export function ShareButton({ title }: Props) {
     }
   }
 
+  const icons = (
+    <span aria-hidden className="relative grid size-4.5 place-items-center sm:size-4">
+      <HugeiconsIcon icon={Share08Icon} strokeWidth={2} className={swap(!copied)} />
+      <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className={swap(copied)} />
+    </span>
+  )
+
+  if (compact)
+    return (
+      <>
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label={`Bagikan ${title}`}
+          className="shrink-0 bg-card"
+          onClick={share}
+        >
+          {icons}
+        </Button>
+        <p role="status" className="sr-only">
+          {message}
+        </p>
+      </>
+    )
+
   return (
     <div className="flex items-center gap-3">
       <Button variant="outline" className="h-11 sm:h-9" onClick={share}>
-        <span aria-hidden className="relative grid size-4.5 place-items-center sm:size-4">
-          <HugeiconsIcon icon={Share08Icon} strokeWidth={2} className={swap(!copied)} />
-          <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className={swap(copied)} />
-        </span>
+        {icons}
         Bagikan
       </Button>
       <p role="status" className="text-caption text-muted-foreground">

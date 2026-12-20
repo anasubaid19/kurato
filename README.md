@@ -36,6 +36,8 @@ Coba versi production: `bun run build && bun run start`.
 
 - **Hitung klik:** tombol barang di website lewat `/go/<id>` yang mencatat klik lalu mengarahkan ke Shopee/Tokopedia. Crawler pratinjau, mesin pencari, dan admin yang sedang login tidak dihitung. Pengunjung yang sama pada barang yang sama dihitung sekali per jam (dari hash IP + browser, IP mentah tidak disimpan; butuh header `x-forwarded-for` dari Caddy). Jumlah klik tampil per barang di admin.
 - **Halaman barang:** `/p/<id>` menampilkan satu barang dengan foto sebagai thumbnail saat dibagikan. Tautannya ada di tombol panah di daftar barang admin.
+- **Asal klik:** tambahkan `?ref=ig` atau `?ref=wa` di akhir link yang dibagikan (huruf kecil, angka, `-` dan `_`, maksimal 20). Penanda ikut ke tombol barang dan dihitung di `/admin/statistik`.
+- **Cek link otomatis:** server memeriksa semua link sekali sehari (mulai sekitar satu menit setelah request pertama di production). Barang yang rusak (404/410) di dua cek harian berturut-turut disembunyikan otomatis; "tidak bisa dipastikan" tidak pernah menyembunyikan. Matikan dengan `LINK_CHECK=off`.
 - **Foto otomatis diperkecil:** foto yang diupload diubah ke WebP maksimal 800px (butuh Bun 1.5+ untuk `Bun.Image`).
 - **Statistik:** halaman `/admin/statistik` berisi klik 7 dan 30 hari, grafik per hari (WIB), barang dan kategori terpopuler, dan ringkasan kesehatan link. Klik per hari baru tercatat sejak fitur ini aktif; total klik lama tidak punya tanggal.
 - **Cek semua link:** tombol di admin memeriksa tiap link. "Rusak" hanya untuk halaman 404/410; halaman yang tidak bisa dipastikan (diblokir atau kosong) ditandai tidak diketahui, bukan rusak. Pengecekan dijalankan manual, bukan otomatis.

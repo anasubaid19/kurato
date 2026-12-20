@@ -38,7 +38,9 @@ const MIGRATIONS = [
   ['product', 'price', 'TEXT'],
   ['product', 'link_status', 'TEXT'],
   ['product', 'checked_at', 'INTEGER'],
+  ['product', 'broken_streak', 'INTEGER NOT NULL DEFAULT 0'],
   ['click', 'visitor', 'TEXT'],
+  ['click', 'ref', 'TEXT'],
 ] as const
 
 function addColumn(db: Database, table: string, column: string, type: string) {
@@ -62,6 +64,8 @@ export function getDb(): Database {
   if (!db) {
     mkdirSync(dataDir(), { recursive: true })
     db = openDb(join(dataDir(), 'kurato.db'))
+    if (process.env.NODE_ENV === 'production' && process.env.LINK_CHECK !== 'off')
+      void import('./link-monitor').then((m) => m.startLinkMonitor(db as Database))
   }
   return db
 }

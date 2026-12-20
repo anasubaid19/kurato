@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ogImageMeta } from '@/lib/og'
 import { getProductPage } from '@/lib/public.functions'
+import { goHref } from '@/lib/ref'
 
 const LABEL = { shopee: 'Shopee', tokopedia: 'Tokopedia' }
 
@@ -39,6 +40,7 @@ export const Route = createFileRoute('/p/$id')({
 
 function ProductPage() {
   const { product, category } = Route.useLoaderData()
+  const { ref } = Route.useSearch()
   const { marketplace } = product
   return (
     <>
@@ -89,7 +91,7 @@ function ProductPage() {
           <Button
             size="lg"
             render={
-              <a href={`/go/${product.id}`} target="_blank" rel="sponsored noopener">
+              <a href={goHref(product.id, ref)} target="_blank" rel="sponsored noopener">
                 {marketplace ? `Buka di ${LABEL[marketplace]}` : 'Buka link'}
                 <HugeiconsIcon icon={ArrowUpRight01Icon} strokeWidth={2} aria-hidden />
               </a>

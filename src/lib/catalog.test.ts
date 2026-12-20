@@ -259,3 +259,18 @@ test('recordClick without a visitor always counts', () => {
   c.recordClick(p.id, 10_001, null)
   expect(c.listProducts(id, { publicOnly: false })[0]?.clicks).toBe(2)
 })
+
+test('recordClick stores the ref and stats groups clicks by source', () => {
+  const { id } = c.createCategory('Dapur')
+  const p = product(id)
+  const now = 1_800_000_000
+  c.recordClick(p.id, now - 10, null, 'ig')
+  c.recordClick(p.id, now - 20, null, 'ig')
+  c.recordClick(p.id, now - 30, null, 'wa')
+  c.recordClick(p.id, now - 40, null, null)
+  expect(c.stats(now).sources).toEqual([
+    { ref: 'ig', clicks30: 2 },
+    { ref: null, clicks30: 1 },
+    { ref: 'wa', clicks30: 1 },
+  ])
+})

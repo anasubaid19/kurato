@@ -34,7 +34,7 @@ function Ranking({
   items,
   empty,
 }: {
-  items: { key: number; name: string; sub?: string; value: number }[]
+  items: { key: number | string; name: string; sub?: string; value: number }[]
   empty: string
 }) {
   const max = Math.max(1, ...items.map((item) => item.value))
@@ -66,7 +66,7 @@ function Ranking({
 const section = 'grid gap-4 rounded-3xl border bg-card p-4 shadow-xs'
 
 export function StatsView({ stats }: { stats: Stats }) {
-  const { totals, daily, topProducts, topCategories, links } = stats
+  const { totals, daily, topProducts, topCategories, sources, links } = stats
   const checked = links.ok + links.broken + links.unknown
   return (
     <div className="grid gap-4">
@@ -114,6 +114,23 @@ export function StatsView({ stats }: { stats: Stats }) {
           empty="Belum ada klik dalam 30 hari terakhir."
           items={topCategories.map((c) => ({ key: c.id, name: c.name, value: c.clicks30 }))}
         />
+      </section>
+
+      <section aria-labelledby="sources" className={section}>
+        <h2 id="sources" className="text-label">
+          Asal klik (30 hari)
+        </h2>
+        <Ranking
+          empty="Belum ada klik dalam 30 hari terakhir."
+          items={sources.map((s) => ({
+            key: s.ref ?? '',
+            name: s.ref ?? 'Tanpa penanda',
+            value: s.clicks30,
+          }))}
+        />
+        <p className="text-caption text-muted-foreground">
+          Tambahkan <code>?ref=ig</code> atau <code>?ref=wa</code> di akhir link yang kamu bagikan.
+        </p>
       </section>
 
       <section aria-labelledby="link-health" className={section}>

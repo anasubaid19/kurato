@@ -143,15 +143,15 @@ export async function bulkAddHandler(
 export type CheckResult = { active: number; broken: number; unknown: number }
 
 /** Cek semua link barang dan simpan statusnya. */
-export async function checkLinksHandler(
-  deps: Deps,
+export async function checkAllLinks(
+  db: Database,
   check: typeof checkLink = checkLink,
+  { track = false } = {},
 ): Promise<CheckResult> {
-  await deps.requireAdmin()
-  const c = catalog(deps.db)
+  const c = catalog(db)
   const statuses = await mapLimited(c.listAllProducts(), async ({ id, url }) => {
     const status = await check(url)
-    c.setLinkStatus(id, status)
+    c.setLinkStatus(id, status, { track })
     return status
   })
   return {
@@ -159,4 +159,12 @@ export async function checkLinksHandler(
     broken: statuses.filter((s) => s === 'broken').length,
     unknown: statuses.filter((s) => s === 'unknown').length,
   }
+}
+
+export async function checkLinksHandler(
+  deps: Deps,
+  check: typeof checkLink = checkLink,
+): Promise<CheckResult> {
+  await deps.requireAdmin()
+  return checkAllLinks(deps.db, check)
 }

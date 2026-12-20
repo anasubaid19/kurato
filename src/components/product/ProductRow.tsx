@@ -1,11 +1,14 @@
 import { ArrowUpRight01Icon, Image01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
+import { useSearch } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from '@/components/ui/item'
 import type { PublicProduct } from '@/lib/public.functions'
+import { goHref } from '@/lib/ref'
 import { PreviewCard } from './PreviewCard'
 import { type GestureEvent, type GestureState, gesture, HOLD_MS } from './preview-gesture'
+import { ShareButton } from './ShareButton'
 
 const CARD = { width: 232, height: 276, gap: 20, edge: 12 }
 const LABEL = { shopee: 'Shopee', tokopedia: 'Tokopedia' }
@@ -28,6 +31,7 @@ function place({ x, y }: Point): Point {
 }
 
 export function ProductRow({ product, index }: { product: PublicProduct; index: number }) {
+  const { ref } = useSearch({ strict: false })
   const [at, setAt] = useState<Point | null>(null)
   const [broken, setBroken] = useState(false)
   const state = useRef<GestureState>('idle')
@@ -56,16 +60,16 @@ export function ProductRow({ product, index }: { product: PublicProduct; index: 
   const { marketplace } = product
 
   return (
-    <li>
+    <li className="flex items-center gap-2">
       <Item
         variant="outline"
         render={
           <a
-            href={`/go/${product.id}`}
+            href={goHref(product.id, ref)}
             target="_blank"
             rel="sponsored noopener"
             draggable={false}
-            className="min-h-16 touch-pan-y flex-nowrap select-none bg-card shadow-xs [-webkit-touch-callout:none] active:bg-muted"
+            className="min-h-16 min-w-0 flex-1 touch-pan-y flex-nowrap select-none bg-card shadow-xs [-webkit-touch-callout:none] active:bg-muted"
             onPointerEnter={(e) =>
               e.pointerType === 'mouse' && setAt(place({ x: e.clientX, y: e.clientY }))
             }
@@ -148,6 +152,7 @@ export function ProductRow({ product, index }: { product: PublicProduct; index: 
           />
         </ItemActions>
       </Item>
+      <ShareButton compact title={product.name} path={`/p/${product.id}`} />
       {at && (
         <PreviewCard at={at} width={CARD.width}>
           {product.image && !broken ? (

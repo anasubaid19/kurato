@@ -3,6 +3,7 @@ import { hasAdminSession } from '@/lib/auth'
 import { catalog } from '@/lib/catalog'
 import { getDb } from '@/lib/db'
 import { marketplaceOf } from '@/lib/link'
+import { cleanRef } from '@/lib/ref'
 import { visitorId } from '@/lib/visitor'
 
 // Crawler pratinjau dan mesin pencari tidak dihitung sebagai klik pengunjung.
@@ -21,7 +22,12 @@ export const Route = createFileRoute('/go/$id')({
           !BOT.test(request.headers.get('user-agent') ?? '') &&
           !(await hasAdminSession(request.headers))
         const url = counted
-          ? c.recordClick(id, undefined, visitorId(request.headers))
+          ? c.recordClick(
+              id,
+              undefined,
+              visitorId(request.headers),
+              cleanRef(new URL(request.url).searchParams.get('ref')),
+            )
           : c.productUrl(id)
         if (!url || !marketplaceOf(url)) return new Response('Not found', { status: 404 })
         return new Response(null, {

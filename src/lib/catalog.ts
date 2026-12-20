@@ -34,6 +34,8 @@ export type ProductInput = Pick<Product, 'categoryId' | 'name' | 'url' | 'image'
 const STATS_OFFSET = 7 * 60 * 60
 /** Klik berulang dari pengunjung yang sama pada barang yang sama dihitung sekali dalam rentang ini (detik). */
 const CLICK_WINDOW = 3600
+/** Cek terjadwal berturut-turut yang rusak sebelum barang disembunyikan otomatis. */
+const HIDE_AFTER_BROKEN = 2
 const DAY = 24 * 60 * 60
 const STATS_DAYS = 30
 
@@ -55,6 +57,8 @@ export type Stats = {
     clicksTotal: number
   }[]
   topCategories: { id: number; name: string; clicks30: number }[]
+  /** Klik 30 hari per asal; ref null = tanpa penanda. */
+  sources: { ref: string | null; clicks30: number }[]
   links: {
     ok: number
     broken: number
@@ -233,6 +237,7 @@ export function catalog(db: Database) {
       // Link berubah: status cek lama tidak berlaku lagi.
       if (old && old.url !== input.url)
         db.run('UPDATE product SET link_status = NULL, checked_at = NULL WHERE id = ?', [id])
+      db.run('UPDATE product SET broken_streak = 0 WHERE id = ?', [id])
     },
 
     /**
@@ -245,6 +250,7 @@ export function catalog(db: Database) {
         id: number,
         at = Math.floor(Date.now() / 1000),
         visitor: string | null = null,
+        ref: string | null = null,
       ): string | null => {
         const row = db
           .query<{ url: string }, [number]>('SELECT url FROM product WHERE id = ? AND active = 1')
@@ -259,7 +265,12 @@ export function catalog(db: Database) {
           if (seen) return row.url
         }
         db.run('UPDATE product SET clicks = clicks + 1 WHERE id = ?', [id])
-        db.run('INSERT INTO click (product_id, at, visitor) VALUES (?, ?, ?)', [id, at, visitor])
+        db.run('INSERT INTO click (product_id, at, visitor, ref) VALUES (?, ?, ?, ?)', [
+          id,
+          at,
+          visitor,
+          ref,
+        ])
         return row.url
       },
     ),
@@ -316,6 +327,12 @@ export function catalog(db: Database) {
              GROUP BY c.id ORDER BY clicks30 DESC, c.id LIMIT 5`,
           )
           .all(since30),
+        sources: db
+          .query<Stats['sources'][number], [number]>(
+            `SELECT ref, COUNT(*) AS clicks30 FROM click WHERE at >= ?
+             GROUP BY ref ORDER BY clicks30 DESC, ref LIMIT 8`,
+          )
+          .all(since30),
         links: {
           ok: status('ok'),
           broken: status('broken'),
@@ -343,12 +360,33 @@ export function catalog(db: Database) {
     listAllProducts: () =>
       db.query<{ id: number; url: string }, []>('SELECT id, url FROM product ORDER BY id').all(),
 
-    setLinkStatus(id: number, status: LinkStatus) {
+    /**
+     * Simpan hasil cek link. `track`: hitung sebagai satu cek terjadwal; status rusak berturut-turut
+     * menaikkan `broken_streak`. Status selain rusak selalu mengembalikannya ke 0.
+     */
+    setLinkStatus(id: number, status: LinkStatus, { track = false } = {}) {
+      const streak = status !== 'broken' ? '0' : track ? 'broken_streak + 1' : 'broken_streak'
       db.run(
-        "UPDATE product SET link_status = ?, checked_at = CAST(strftime('%s', 'now') AS INTEGER) WHERE id = ?",
+        `UPDATE product SET link_status = ?, broken_streak = ${streak},
+         checked_at = CAST(strftime('%s', 'now') AS INTEGER) WHERE id = ?`,
         [status, id],
       )
     },
+
+    /** Sembunyikan barang yang rusak di `threshold` cek terjadwal berturut-turut. Mengembalikan id-nya. */
+    hideBroken(threshold = HIDE_AFTER_BROKEN): number[] {
+      return db
+        .query<{ id: number }, [number]>(
+          'UPDATE product SET active = 0 WHERE active = 1 AND broken_streak >= ? RETURNING id',
+        )
+        .all(threshold)
+        .map((row) => row.id)
+    },
+
+    /** Waktu cek link terakhir (detik), atau null kalau belum pernah. */
+    lastCheckAt: () =>
+      db.query<{ at: number | null }, []>('SELECT MAX(checked_at) AS at FROM product').get()?.at ??
+      null,
 
     /** Urutkan ulang persis sesuai `ids`. Untuk barang, semua id harus satu kategori dan lengkap. */
     setOrder: db.transaction((table: 'category' | 'product', ids: number[]) => {
