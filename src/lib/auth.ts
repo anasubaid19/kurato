@@ -34,6 +34,15 @@ export async function getSession() {
   return (await getAuth()).api.getSession({ headers: getRequestHeaders() })
 }
 
+export async function hasAdminSession(headers: Headers): Promise<boolean> {
+  if (!headers.get('cookie')) return false
+  try {
+    return Boolean(await (await getAuth()).api.getSession({ headers }))
+  } catch {
+    return false
+  }
+}
+
 export async function requireAdmin(): Promise<void> {
   if (!(await getSession())) throw new Error('Unauthorized')
 }

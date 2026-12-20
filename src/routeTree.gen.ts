@@ -18,6 +18,7 @@ import { Route as AdminLoginRouteImport } from './routes/admin/login'
 import { Route as AdminStatistikRouteImport } from './routes/admin/statistik'
 import { Route as GoIdRouteImport } from './routes/go.$id'
 import { Route as ImgNameRouteImport } from './routes/img.$name'
+import { Route as PIdRouteImport } from './routes/p.$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -65,6 +66,11 @@ const ImgNameRoute = ImgNameRouteImport.update({
   path: '/img/$name',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PIdRoute = PIdRouteImport.update({
+  id: '/p/$id',
+  path: '/p/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -80,6 +86,7 @@ export interface FileRoutesByFullPath {
   '/admin/statistik': typeof AdminStatistikRoute
   '/go/$id': typeof GoIdRoute
   '/img/$name': typeof ImgNameRoute
+  '/p/$id': typeof PIdRoute
   '/admin/': typeof AdminIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -92,6 +99,7 @@ export interface FileRoutesByTo {
   '/admin/statistik': typeof AdminStatistikRoute
   '/go/$id': typeof GoIdRoute
   '/img/$name': typeof ImgNameRoute
+  '/p/$id': typeof PIdRoute
   '/admin': typeof AdminIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -105,6 +113,7 @@ export interface FileRoutesById {
   '/admin/statistik': typeof AdminStatistikRoute
   '/go/$id': typeof GoIdRoute
   '/img/$name': typeof ImgNameRoute
+  '/p/$id': typeof PIdRoute
   '/admin/': typeof AdminIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -119,6 +128,7 @@ export interface FileRouteTypes {
     | '/admin/statistik'
     | '/go/$id'
     | '/img/$name'
+    | '/p/$id'
     | '/admin/'
     | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
@@ -131,6 +141,7 @@ export interface FileRouteTypes {
     | '/admin/statistik'
     | '/go/$id'
     | '/img/$name'
+    | '/p/$id'
     | '/admin'
     | '/api/auth/$'
   id:
@@ -143,6 +154,7 @@ export interface FileRouteTypes {
     | '/admin/statistik'
     | '/go/$id'
     | '/img/$name'
+    | '/p/$id'
     | '/admin/'
     | '/api/auth/$'
   fileRoutesById: FileRoutesById
@@ -156,6 +168,7 @@ export interface RootRouteChildren {
   AdminStatistikRoute: typeof AdminStatistikRoute
   GoIdRoute: typeof GoIdRoute
   ImgNameRoute: typeof ImgNameRoute
+  PIdRoute: typeof PIdRoute
   AdminIndexRoute: typeof AdminIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
@@ -225,6 +238,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ImgNameRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/p/$id': {
+      id: '/p/$id'
+      path: '/p/$id'
+      fullPath: '/p/$id'
+      preLoaderRoute: typeof PIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -244,6 +264,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminStatistikRoute: AdminStatistikRoute,
   GoIdRoute: GoIdRoute,
   ImgNameRoute: ImgNameRoute,
+  PIdRoute: PIdRoute,
   AdminIndexRoute: AdminIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }

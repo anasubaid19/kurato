@@ -1,7 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { hasAdminSession } from '@/lib/auth'
 import { catalog } from '@/lib/catalog'
 import { getDb } from '@/lib/db'
 import { marketplaceOf } from '@/lib/link'
+import { visitorId } from '@/lib/visitor'
 
 // Crawler pratinjau dan mesin pencari tidak dihitung sebagai klik pengunjung.
 const BOT =
@@ -10,12 +12,17 @@ const BOT =
 export const Route = createFileRoute('/go/$id')({
   server: {
     handlers: {
-      GET: ({ params, request }) => {
+      GET: async ({ params, request }) => {
         const id = Number(params.id)
         if (!Number.isSafeInteger(id)) return new Response('Not found', { status: 404 })
         const c = catalog(getDb())
-        const counted = !BOT.test(request.headers.get('user-agent') ?? '')
-        const url = counted ? c.recordClick(id) : c.productUrl(id)
+        // Admin yang sedang login (mengecek tampilan web) juga tidak dihitung.
+        const counted =
+          !BOT.test(request.headers.get('user-agent') ?? '') &&
+          !(await hasAdminSession(request.headers))
+        const url = counted
+          ? c.recordClick(id, undefined, visitorId(request.headers))
+          : c.productUrl(id)
         if (!url || !marketplaceOf(url)) return new Response('Not found', { status: 404 })
         return new Response(null, {
           status: 302,

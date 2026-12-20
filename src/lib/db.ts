@@ -38,6 +38,7 @@ const MIGRATIONS = [
   ['product', 'price', 'TEXT'],
   ['product', 'link_status', 'TEXT'],
   ['product', 'checked_at', 'INTEGER'],
+  ['click', 'visitor', 'TEXT'],
 ] as const
 
 function addColumn(db: Database, table: string, column: string, type: string) {
@@ -52,6 +53,7 @@ export function openDb(path: string): Database {
   db.run('PRAGMA foreign_keys=ON')
   db.run(SCHEMA)
   for (const [table, column, type] of MIGRATIONS) addColumn(db, table, column, type)
+  db.run('CREATE INDEX IF NOT EXISTS click_visitor ON click(product_id, visitor, at)')
   return db
 }
 

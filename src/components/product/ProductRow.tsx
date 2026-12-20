@@ -154,6 +154,8 @@ export function ProductRow({ product, index }: { product: PublicProduct; index: 
             <img
               src={`/img/${product.image}`}
               alt=""
+              loading="lazy"
+              decoding="async"
               className="aspect-square w-full rounded-2xl object-cover"
               onError={() => setBroken(true)}
             />

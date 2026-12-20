@@ -27,15 +27,7 @@ export const Route = createRootRoute({
       { property: 'og:title', content: 'kurato' },
       { property: 'og:description', content: DESCRIPTION },
       { name: 'twitter:card', content: 'summary_large_image' },
-      ...(origin
-        ? [
-            { property: 'og:url', content: `${origin}/` },
-            { property: 'og:image', content: `${origin}/og-image.png` },
-            { property: 'og:image:width', content: '1200' },
-            { property: 'og:image:height', content: '630' },
-            { property: 'og:image:alt', content: 'kurato: barang Shopee dan Tokopedia pilihan' },
-          ]
-        : []),
+      ...(origin ? [{ property: 'og:url', content: `${origin}/` }] : []),
       { name: 'theme-color', content: '#171717' },
     ],
     links: [

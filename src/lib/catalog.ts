@@ -32,6 +32,8 @@ export type ProductInput = Pick<Product, 'categoryId' | 'name' | 'url' | 'image'
 
 /** Zona waktu statistik: WIB (UTC+7). Hari baru dihitung dari tengah malam WIB. */
 const STATS_OFFSET = 7 * 60 * 60
+/** Klik berulang dari pengunjung yang sama pada barang yang sama dihitung sekali dalam rentang ini (detik). */
+const CLICK_WINDOW = 3600
 const DAY = 24 * 60 * 60
 const STATS_DAYS = 30
 
@@ -131,6 +133,15 @@ export function catalog(db: Database) {
     getCategoryBySlug: (slug: string) =>
       db.query<Category, [string]>(categorySql('WHERE c.slug = ?')).get(slug),
 
+    getProduct: (id: number, { publicOnly }: { publicOnly: boolean }): Product | null => {
+      const row = db
+        .query<ProductRow, [number]>(
+          `SELECT ${PRODUCT_COLUMNS} FROM product WHERE id = ? ${publicOnly ? 'AND active = 1' : ''}`,
+        )
+        .get(id)
+      return row ? { ...row, active: !!row.active } : null
+    },
+
     listProducts: (categoryId: number, { publicOnly }: { publicOnly: boolean }): Product[] =>
       db
         .query<ProductRow, [number]>(
@@ -224,17 +235,34 @@ export function catalog(db: Database) {
         db.run('UPDATE product SET link_status = NULL, checked_at = NULL WHERE id = ?', [id])
     },
 
-    /** Catat satu klik dan kembalikan tujuan redirect. null kalau barang tidak ada atau disembunyikan. */
-    recordClick: db.transaction((id: number, at = Math.floor(Date.now() / 1000)): string | null => {
-      const url =
-        db
-          .query<{ url: string }, [number]>(
-            'UPDATE product SET clicks = clicks + 1 WHERE id = ? AND active = 1 RETURNING url',
-          )
-          .get(id)?.url ?? null
-      if (url) db.run('INSERT INTO click (product_id, at) VALUES (?, ?)', [id, at])
-      return url
-    }),
+    /**
+     * Catat satu klik dan kembalikan tujuan redirect. null kalau barang tidak ada atau disembunyikan.
+     * Pengunjung yang sama (visitor) pada barang yang sama hanya dihitung sekali per jam;
+     * tetap diarahkan, tapi tidak menambah angka.
+     */
+    recordClick: db.transaction(
+      (
+        id: number,
+        at = Math.floor(Date.now() / 1000),
+        visitor: string | null = null,
+      ): string | null => {
+        const row = db
+          .query<{ url: string }, [number]>('SELECT url FROM product WHERE id = ? AND active = 1')
+          .get(id)
+        if (!row) return null
+        if (visitor) {
+          const seen = db
+            .query<{ n: number }, [number, string, number]>(
+              'SELECT 1 AS n FROM click WHERE product_id = ? AND visitor = ? AND at > ? LIMIT 1',
+            )
+            .get(id, visitor, at - CLICK_WINDOW)
+          if (seen) return row.url
+        }
+        db.run('UPDATE product SET clicks = clicks + 1 WHERE id = ?', [id])
+        db.run('INSERT INTO click (product_id, at, visitor) VALUES (?, ?, ?)', [id, at, visitor])
+        return row.url
+      },
+    ),
 
     /** Ringkasan untuk dashboard admin. Hari dihitung dalam WIB. */
     stats(now = Math.floor(Date.now() / 1000)): Stats {

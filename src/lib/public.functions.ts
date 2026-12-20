@@ -30,6 +30,7 @@ export const getHome = createServerFn({ method: 'GET' }).handler(() => {
     products: categories.flatMap((category) =>
       c.listProducts(category.id, { publicOnly: true }).map(toPublic),
     ),
+    origin: siteUrl(),
   }
 })
 
@@ -42,6 +43,18 @@ export const getCategoryPage = createServerFn({ method: 'GET' })
     const products = c.listProducts(category.id, { publicOnly: true }).map(toPublic)
     const cover = products.find((p) => p.image)?.image ?? null
     return { category, products, cover, origin: siteUrl() }
+  })
+
+export const getProductPage = createServerFn({ method: 'GET' })
+  .validator((id: unknown) => Number(id))
+  .handler(({ data: id }) => {
+    const c = catalog(getDb())
+    const product = Number.isSafeInteger(id) ? c.getProduct(id, { publicOnly: true }) : null
+    const category = product
+      ? c.listCategories({ publicOnly: true }).find((cat) => cat.id === product.categoryId)
+      : null
+    if (!product || !category) throw notFound()
+    return { product: toPublic(product), category, origin: siteUrl() }
   })
 
 /** Alamat situs untuk tag meta absolut (og:image dan og:url harus berupa URL penuh). */

@@ -9,11 +9,15 @@ import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from '@/components/ui/item'
 import { iconFor } from '@/lib/category-icons'
+import { ogFallbackMeta } from '@/lib/og'
 import { getHome } from '@/lib/public.functions'
 import { searchProducts } from '@/lib/search'
 
 export const Route = createFileRoute('/')({
   loader: () => getHome(),
+  head: ({ loaderData }) => ({
+    meta: loaderData?.origin ? ogFallbackMeta(loaderData.origin) : [],
+  }),
   component: Home,
 })
 

@@ -235,3 +235,27 @@ test('deleting a product removes its click log', () => {
   expect(c.stats(1_000).totals.clicks).toBe(0)
   expect(c.stats(1_000).daily.every((d) => d.clicks === 0)).toBe(true)
 })
+
+test('recordClick counts the same visitor once per hour per product', () => {
+  const { id } = c.createCategory('Dapur')
+  const a = product(id)
+  const b = product(id, { url: 'https://s.shopee.co.id/b' })
+  const url = 'https://s.shopee.co.id/a'
+  expect(c.recordClick(a.id, 10_000, 'v1')).toBe(url)
+  expect(c.recordClick(a.id, 10_100, 'v1')).toBe(url)
+  expect(c.recordClick(a.id, 10_200, 'v2')).toBe(url)
+  expect(c.recordClick(b.id, 10_300, 'v1')).toBe('https://s.shopee.co.id/b')
+  expect(c.recordClick(a.id, 10_000 + 3601, 'v1')).toBe(url)
+  const clicks = (pid: number) =>
+    c.listProducts(id, { publicOnly: false }).find((p) => p.id === pid)?.clicks
+  expect(clicks(a.id)).toBe(3)
+  expect(clicks(b.id)).toBe(1)
+})
+
+test('recordClick without a visitor always counts', () => {
+  const { id } = c.createCategory('Dapur')
+  const p = product(id)
+  c.recordClick(p.id, 10_000, null)
+  c.recordClick(p.id, 10_001, null)
+  expect(c.listProducts(id, { publicOnly: false })[0]?.clicks).toBe(2)
+})

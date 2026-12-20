@@ -5,6 +5,7 @@ import { ProductRow } from '@/components/product/ProductRow'
 import { ShareButton } from '@/components/product/ShareButton'
 import { Button } from '@/components/ui/button'
 import { iconFor } from '@/lib/category-icons'
+import { ogImageMeta } from '@/lib/og'
 import { getCategoryPage } from '@/lib/public.functions'
 
 export const Route = createFileRoute('/$slug')({
@@ -23,10 +24,7 @@ export const Route = createFileRoute('/$slug')({
         ...(origin ? [{ property: 'og:url', content: `${origin}/${category.slug}` }] : []),
         ...(origin
           ? [
-              {
-                property: 'og:image',
-                content: `${origin}${cover ? `/img/${cover}` : '/og-image.png'}`,
-              },
+              ...ogImageMeta(origin, cover),
               { name: 'twitter:card', content: 'summary_large_image' },
             ]
           : []),

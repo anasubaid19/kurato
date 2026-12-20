@@ -1,6 +1,7 @@
 import {
   ArrowDown01Icon,
   ArrowUp01Icon,
+  ArrowUpRight01Icon,
   Edit02Icon,
   Link04Icon,
   PlusSignIcon,
@@ -78,6 +79,16 @@ export function ProductList({ categories, categoryId, products }: Props) {
             >
               <HugeiconsIcon icon={ArrowDown01Icon} />
             </Button>
+            {product.active && (
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Buka halaman ${product.name}`}
+                render={<a href={`/p/${product.id}`} target="_blank" rel="noopener" />}
+              >
+                <HugeiconsIcon icon={ArrowUpRight01Icon} />
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="icon"

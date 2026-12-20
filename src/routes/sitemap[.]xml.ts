@@ -8,10 +8,16 @@ export const Route = createFileRoute('/sitemap.xml')({
     handlers: {
       GET: () => {
         const base = siteUrl()
-        const slugs = catalog(getDb())
-          .listCategories({ publicOnly: true })
-          .map((category) => category.slug)
-        const urls = ['', ...slugs.map((slug) => `/${slug}`)]
+        const c = catalog(getDb())
+        const categories = c.listCategories({ publicOnly: true })
+        const products = categories.flatMap((category) =>
+          c.listProducts(category.id, { publicOnly: true }),
+        )
+        const urls = [
+          '',
+          ...categories.map((category) => `/${category.slug}`),
+          ...products.map((product) => `/p/${product.id}`),
+        ]
         const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
           .map((path) => `  <url><loc>${base}${path}</loc></url>`)
           .join('\n')}\n</urlset>\n`
